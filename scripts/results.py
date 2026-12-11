@@ -43,6 +43,7 @@ SKIPPED = []
 EXCLUDED = {
     "heldout-best/pyinfra-dev__pyinfra-1679_interf__RehRfqo": "duplicate of a trial already running in heldout-best-extra; stopped by us",
     "heldout-best/sigma67__ytmusicapi-909_interfac__Cacs6z5": "duplicate of a trial already running in heldout-best-extra; stopped by us",
+    "heldout-a/sigma67__ytmusicapi-909_interfac__Kg8AWAH": "NVIDIA dropped the connection on 4 calls in a row; Pi's default 3 retries ran out. Rerun with 8 retries (config/settings.json)",
     "heldout-a/pyinfra-dev__pyinfra-1679_interf__NkH2D6M": "NVIDIA dropped the connection on 4 calls in a row; Pi's default 3 retries ran out after 5 calls. Rerun with 8 retries (config/settings.json)",
     "heldout-a/copier-org__copier-2646__hdFbLSj": "NVIDIA dropped the connection until Pi's default 3 retries ran out. Rerun with 8 retries (config/settings.json)",
 }
