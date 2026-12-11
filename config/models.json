@@ -58,6 +58,32 @@
             "cacheRead": 0.02,
             "cacheWrite": 0.1
           }
+        },
+        {
+          "id": "minimaxai/minimax-m3.1-flash",
+          "name": "MiniMax M3.1 Flash (served by NVIDIA)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0.075,
+            "output": 0.3,
+            "cacheRead": 0.0075,
+            "cacheWrite": 0.075
+          }
+        },
+        {
+          "id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "name": "Nemotron 3.5 Super (NVIDIA)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0.15,
+            "output": 0.47,
+            "cacheRead": 0.02,
+            "cacheWrite": 0.15
+          }
         }
       ]
     },

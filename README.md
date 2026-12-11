@@ -29,7 +29,7 @@ npm install -g @earendil-works/pi-coding-agent@1.8.0 && pi install ./plugin
 `pi install ./plugin` adds the extension (declared in `plugin/package.json` under `pi.extensions`) to
 Pi's settings. Then select the router with `pi --model router/auto`. To try it without installing:
 `pi -e ./plugin/src/index.ts --model router/auto`. Put `config/models.json` in Pi's agent directory
-(`~/.pi/agent/models.json`) so the NVIDIA route and the second Google route exist. Run Pi in a container
+(`~/.pi/agent/models.json`) so the NVIDIA routes exist. Run Pi in a container
 (`sandbox/pi.sh`): Pi has no permission prompts.
 
 ## Run a configuration through Harbor on a list of task ids (one command)
@@ -40,14 +40,14 @@ scripts/run_config.sh <A|B|Best> <job-name> <task-id> [task-id ...]
 scripts/run_config.sh Best heldout-best $(cut -d: -f1 HELDOUT.md)
 ```
 
-The script reads keys from `sandbox/keys.env` on your machine (`GEMINI_API_KEY`, `GEMINI_API_KEY_2`,
-`NVIDIA_API_KEY`, `OPENROUTER_API_KEY`) and passes them to the task container as environment
+The script reads keys from `sandbox/keys.env` on your machine (`NVIDIA_API_KEY` is the one the pool
+needs; `GEMINI_API_KEY` and `OPENROUTER_API_KEY` are optional) and passes them to the task container as environment
 variables. No key is written into this repository; `.gitignore` excludes every key file.
 
 | Config | What runs |
 |---|---|
-| A | Pi pinned to the strongest model in the pool, Gemini 4 Hydrogen, at Pi's default effort |
-| B | Pi pinned to the cheapest model, Nemotron 3 Ultra (NVIDIA) |
+| A | Pi pinned to the strongest model in the pool, Mistral Large 4 (served by NVIDIA), at Pi's default effort |
+| B | Pi pinned to the cheapest model, Nemotron 3.5 Super (NVIDIA) |
 | Best | Pi with the router (`router/auto`) and the `rules` engine |
 
 In A and B the plugin is loaded in `observe` mode: it routes nothing and only records each call's

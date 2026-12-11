@@ -20,6 +20,22 @@ mistake.
    (`a2aproject__a2a-python-472`). The `turns_without_progress` threshold moved from 4 to 8 after one
    tuning run showed the router stepping up during normal early exploration.
 
+## Model pool
+
+6a. **One API host.** A and B are made by different companies (Mistral AI and NVIDIA), but both are
+   served through NVIDIA's API catalog, with one key. The brief and the tutors ask for two
+   providers. We tried two hosts first: Gemini 4 Hydrogen on Google AI Studio's free tier allows 20
+   requests a day (one SWE task needs 30–80), and Mistral's own API returned 402 "You need a
+   subscription" on our key. Shared host means a shared rate limit and correlated outages, and one
+   failure mode routing across hosts would avoid. The first tuning runs used Gemini and
+   Nemotron and are kept in `jobs/superseded/` (not committed) and `evidence/`.
+6c. **Model pool chosen by test.** GLM-5.3 Flash was the first cheap model; NVIDIA's endpoint dropped
+   every connection and timed out on a 34K-token request, so it was replaced the same day. Each
+   candidate had to fix a 3-bug fixture through Pi (`.smoke/fixture`). Mistral Large 4 passed but
+   NVIDIA's endpoint drops about 1 call in 15 and answers in ~60 s, so configuration A is slow.
+6b. **Cache prices are list prices.** NVIDIA's free API reports cached tokens, but whether it would
+   bill them at the cache-read price is not something we can observe at $0.
+
 ## Router
 
 6. **The score engine is not trained.** Its logistic weights (`SCORE_WEIGHTS` in `core.ts`) are set by

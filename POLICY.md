@@ -1,4 +1,4 @@
-# Routing policy, version 1.0.0
+# Routing policy, version 1.2.0
 
 The policy file is `policy/route-policy.yaml`. This page explains each rule in plain words. The
 decision engine only gives advice; these rules decide. Every rule below has code behind it
@@ -7,19 +7,25 @@ rule that fired.
 
 ## Models we may use
 
-| Tier | Model | Served by | List price per 1M tokens (input / output / cache read) | Used as |
+| Tier | Model | Made by / served by | List price per 1M tokens (input / output / cache read) | Used as |
 |---|---|---|---|---|
-| strong | Gemini 4 Hydrogen | Google (AI Studio API) | $1.50 / $7.50 / $0.075 | configuration A, and hard moments in Best |
-| cheap | Nemotron 3 Ultra | NVIDIA (API catalog), backup route OpenRouter `:free` | $0.30 / $1.20 / $0.06 | configuration B, and the default in Best |
+| strong | Mistral Large 4 | Mistral AI / NVIDIA API catalog | $0.70 / $2.10 / $0.07 | configuration A, and hard moments in Best |
+| cheap | Nemotron 3.5 Super | NVIDIA / NVIDIA API catalog | $0.15 / $0.47 / $0.02 | configuration B, and the default in Best |
 
-The strong model costs **5×** the cheap one per input token and **6.25×** per output token. Prices
-were checked on 11 Dec 2026 from OpenRouter's public model list. We pay **$0** on free tiers. Every
-cost we report is a **reference cost**: what the same tokens would cost at these list prices.
+The strong model costs **4.7×** the cheap one per input token and **4.5×** per output token. Prices are
+OpenRouter's public list prices, checked 11 Dec 2026. We pay **$0** on NVIDIA's free API access.
+Every cost we report is a **reference cost**: what the same tokens would cost at these list prices.
 
-Each model has more than one **route** (an API key or provider). On a 429 (rate limit), a 503
-(provider busy) or a 413 (request too large), the router rests that route and uses the next one. If
-every route of a model fails, it moves to the other model, unless a floor forbids it
-(`plugin/src/index.ts`, retry branch of `route()`).
+Why not Gemini: we started with Gemini 4 Hydrogen as the strong model. Its free tier allows **20
+requests per day** per project (AI Studio rate-limit page; a 429 in our tuning run said "limit: 20"),
+and one SWE task takes 30–80 calls. Gemma 4 on the same free tier allows 16K input tokens per minute,
+below a single SWE request. See KNOWN_GAPS.md.
+
+Each model can have more than one **route** (API key or provider). On a 429 (rate limit), a 503
+(provider busy), a 413 (request too large) or a call slower than the latency target, the router rests
+that route and uses the next one. If every route of a model fails, it moves to the other model,
+unless a floor forbids it (`plugin/src/index.ts`, retry branch of `route()`). In this version each
+model has one route.
 
 ## The rules, in the order they are checked
 

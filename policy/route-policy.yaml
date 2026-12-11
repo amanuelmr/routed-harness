@@ -1,6 +1,6 @@
 # Copperline routing policy. Plain rules; the decision engine only gives advice.
 # Change a number here, bump the version, and rerun the replay check (node scripts/replay.ts traces/*.jsonl).
-version: 1.1.0
+version: 1.2.0
 enabled: true                 # false = routing off, every call goes to pinned_model
 pinned_model: strong          # the model used when routing is off (configuration A's model)
 
@@ -16,11 +16,11 @@ models:
     price: {input: 0.70, output: 2.10, cache_read: 0.07, cache_write: 0.70}
     cache_lifetime_s: 300            # assumed; whether the route caches at all is learned from reported usage
   cheap:
-    name: GLM-5.3 Flash
-    provider_family: z-ai            # model by Z.ai, served through NVIDIA's API catalog
+    name: Nemotron 3.5 Super
+    provider_family: nvidia          # model by NVIDIA, served through NVIDIA's API catalog
     routes:
-      - nvidia/z-ai/glm-5.3-flash
-    price: {input: 0.10, output: 0.34, cache_read: 0.02, cache_write: 0.10}
+      - nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b
+    price: {input: 0.15, output: 0.47, cache_read: 0.02, cache_write: 0.15}
     cache_lifetime_s: 300
 
 default_tier: cheap           # start every task on the cheap model
