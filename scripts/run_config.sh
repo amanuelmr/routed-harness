@@ -19,5 +19,5 @@ TASKS=(-p datasets/swe-rebench-leaderboard); for t in "$@"; do TASKS+=(-i "$t");
 PYTHONPATH="$PWD" exec .venv/bin/harbor run "${TASKS[@]}" \
   --agent-import-path harbor_ext.routed_pi:RoutedPi -m "$MODEL" \
   --ak version=1.8.0 --ak max_turns="${MAX_TURNS:-80}" "${KW[@]}" \
-  --agent-timeout-multiplier "${AGENT_TIMEOUT_X:-2.5}" \
+  --agent-timeout-multiplier "${AGENT_TIMEOUT_X:-2.5}" --agent-setup-timeout-multiplier "${SETUP_TIMEOUT_X:-3}" \
   -o "jobs/$CONFIG" --job-name "$JOB" -n "${N_CONCURRENT:-2}" -y
