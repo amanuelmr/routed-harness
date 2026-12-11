@@ -5,6 +5,6 @@
   "type": "module",
   "description": "Pi 1.8.0 extension: per-call and per-sub-task model routing with priced switches, floors and traces",
   "pi": { "extensions": ["./src/index.ts"] },
-  "scripts": { "test": "node --test test/" },
+  "scripts": { "test": "node --test test/core.test.ts" },
   "devDependencies": { "yaml": "2.8.1" }
 }

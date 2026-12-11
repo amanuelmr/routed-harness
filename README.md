@@ -86,7 +86,8 @@ was written for this project (with coding agents; every claim was checked by us)
 plugin/src/core.ts      signals, the two engines, the policy, the switch-cost estimator (pure, tested)
 plugin/src/index.ts     the Pi extension: router/auto, usage capture, compaction, /route, receipt, delegate
 policy/                 route-policy.yaml (readable rules, versioned)
-config/models.json      provider routes for Pi (NVIDIA, a second Google project); keys by $VAR only
+config/models.json      provider routes for Pi (NVIDIA catalog; Google kept for the Gemini evidence); keys by $VAR only
+config/settings.json    Pi retry budget, the same for every configuration
 harbor_ext/routed_pi.py Harbor agent adapter
 scripts/                run_config.sh, results.py, replay.ts
 runs/ traces/           Harbor output per config and task; one JSONL record per routing decision
