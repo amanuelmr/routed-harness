@@ -59,6 +59,11 @@ mistake.
 13. **Floors match paths by substring** (`payments/`, `auth/`, …). A sensitive file elsewhere is not
     covered. The held-out repositories have no such paths, so floors did not fire in held-out runs.
 
+15. **Step-up and fallback can ping-pong.** When the strong route drops a connection, the retry rule
+    falls back to the cheap model; if trouble signals are still on, the next call steps up again.
+    Only the cap on switches per task (6) stops it (`evidence/subtask-delegate/`). A cool-down after
+    a failed step-up would be better.
+
 ## Interim
 
 14. **PREDICTIONS.md has no probability for the fourth interim scenario** ("Three keys, still rate

@@ -1,0 +1,2 @@
+{"ts":"2026-12-11T18:04:58.629Z","task_id":"interactive","type":"plugin_loaded","plugin":"copperline-router","policy_version":"1.2.0","engine":"rules","mode":"route","child":false,"pi_version":null,"policy_path":"/policy.json"}
+{"ts":"2026-12-11T18:04:58.648Z","task_id":"interactive","type":"control","action":"route-off","pinned":"nvidia/mistralai/mistral-large-4-1t-a52b"}
