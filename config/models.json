@@ -32,6 +32,32 @@
             "cacheRead": 0.005,
             "cacheWrite": 0.025
           }
+        },
+        {
+          "id": "mistralai/mistral-large-4-1t-a52b",
+          "name": "Mistral Large 4 (served by NVIDIA)",
+          "reasoning": false,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0.7,
+            "output": 2.1,
+            "cacheRead": 0.07,
+            "cacheWrite": 0.7
+          }
+        },
+        {
+          "id": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash (served by NVIDIA)",
+          "reasoning": true,
+          "contextWindow": 200000,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 0.1,
+            "output": 0.34,
+            "cacheRead": 0.02,
+            "cacheWrite": 0.1
+          }
         }
       ]
     },

@@ -1,6 +1,6 @@
 # Copperline routing policy. Plain rules; the decision engine only gives advice.
-# Change a number here, bump the version, and rerun the replay check (scripts/replay.py).
-version: 1.0.0
+# Change a number here, bump the version, and rerun the replay check (node scripts/replay.ts traces/*.jsonl).
+version: 1.1.0
 enabled: true                 # false = routing off, every call goes to pinned_model
 pinned_model: strong          # the model used when routing is off (configuration A's model)
 
@@ -9,20 +9,18 @@ pinned_model: strong          # the model used when routing is off (configuratio
 # these prices give the reference cost reported next to actual spend.
 models:
   strong:
-    name: Gemini 4 Hydrogen
-    provider_family: google
-    routes:                     # tried in order; next route on 429/503/413
-      - google/gemini-4-hydrogen
-      - google2/gemini-4-hydrogen
-    price: {input: 1.50, output: 7.50, cache_read: 0.075, cache_write: 1.50}
-    cache_lifetime_s: 300       # assumed implicit-cache lifetime; checked against reported cacheRead
+    name: Mistral Large 4
+    provider_family: mistral         # model by Mistral AI, served through NVIDIA's API catalog
+    routes:                          # tried in order; next route on 429/503/413 or a slow call
+      - nvidia/mistralai/mistral-large-4-1t-a52b
+    price: {input: 0.70, output: 2.10, cache_read: 0.07, cache_write: 0.70}
+    cache_lifetime_s: 300            # assumed; whether the route caches at all is learned from reported usage
   cheap:
-    name: Nemotron 3 Ultra
-    provider_family: nvidia
+    name: GLM-5.3 Flash
+    provider_family: z-ai            # model by Z.ai, served through NVIDIA's API catalog
     routes:
-      - nvidia/nvidia/nemotron-3-ultra-550b-a55b
-      - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-    price: {input: 0.30, output: 1.20, cache_read: 0.06, cache_write: 0.30}
+      - nvidia/z-ai/glm-5.3-flash
+    price: {input: 0.10, output: 0.34, cache_read: 0.02, cache_write: 0.10}
     cache_lifetime_s: 300
 
 default_tier: cheap           # start every task on the cheap model
