@@ -74,6 +74,9 @@ class RoutedPi(Pi):
         policy_json = json.dumps(yaml.safe_load((REPO / "policy" / "route-policy.yaml").read_text()), indent=1)
         await self._upload_config_text(environment, content=policy_json, remote_path=(REMOTE_PLUGIN / "policy" / "route-policy.json").as_posix(), filename="route-policy.json")
         await self._upload(environment, REPO / "config" / "models.json", REMOTE / "models.json")
+        # Same retry budget for every configuration: NVIDIA's free endpoints drop connections, and Pi's
+        # default of 3 retries ended two pinned runs early. Changes nothing for a run without errors.
+        await self._upload(environment, REPO / "config" / "settings.json", REMOTE / "settings.json")
 
         extension_paths = [(REMOTE_PLUGIN / "src" / "index.ts").as_posix()]
         if self.options.max_turns is not None:

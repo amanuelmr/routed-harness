@@ -35,11 +35,35 @@ def tier_of(route, pol):
     return None
 
 
+# Trials that never let the model work (Pi install timed out, run cancelled by us) are not results.
+# They are listed in RESULTS.md and the newest trial that did run is used instead.
+INFRA_ERRORS = {"AgentSetupTimeoutError", "CancelledError", "EnvironmentStartTimeoutError"}
+SKIPPED = []
+# Trials excluded by name, with the reason. Each one was rerun.
+EXCLUDED = {
+    "heldout-best/pyinfra-dev__pyinfra-1679_interf__RehRfqo": "duplicate of a trial already running in heldout-best-extra; stopped by us",
+    "heldout-best/sigma67__ytmusicapi-909_interfac__Cacs6z5": "duplicate of a trial already running in heldout-best-extra; stopped by us",
+    "heldout-a/pyinfra-dev__pyinfra-1679_interf__NkH2D6M": "NVIDIA dropped the connection on 4 calls in a row; Pi's default 3 retries ran out after 5 calls. Rerun with 8 retries (config/settings.json)",
+    "heldout-a/copier-org__copier-2646__hdFbLSj": "NVIDIA dropped the connection until Pi's default 3 retries ran out. Rerun with 8 retries (config/settings.json)",
+}
+
 def newest_trial(config, task, prefix):
     cands = []
     for job in (ROOT / "jobs" / config).glob(f"{prefix}*"):
-        for trial in job.glob(f"{task}__*"):
+        # Harbor shortens long task names in folder names, so match on result.json's task_name.
+        for trial in job.glob("*__*"):
             if (trial / "result.json").exists():
+                res = json.loads((trial / "result.json").read_text())
+                if res.get("task_name", "").split("/")[-1] != task:
+                    continue
+                exc = (res.get("exception_info") or {}).get("exception_type")
+                key = trial.parent.name + "/" + trial.name
+                if key in EXCLUDED:
+                    SKIPPED.append((config, task, key, EXCLUDED[key]))
+                    continue
+                if exc in INFRA_ERRORS:
+                    SKIPPED.append((config, task, trial.parent.name + "/" + trial.name, exc))
+                    continue
                 cands.append(trial)
     return max(cands, key=lambda p: p.stat().st_mtime) if cands else None
 
@@ -193,6 +217,13 @@ def main():
             s = per_task.get((c, t))
             cells.append("not run" if s is None else f"{'PASS' if s['passed'] else 'fail'} · {s['calls']} calls · ${s['cost_total']:.4f}" + (f" · {s['exception']}" if s["exception"] else ""))
         lines.append(f"| {t} | " + " | ".join(cells) + " |")
+    if SKIPPED:
+        lines += ["", "## Trials not counted", "",
+                  "These trials ended before the model could work (infrastructure), or were duplicates we stopped. "
+                  "Each task was rerun and the rerun is the row above.", "",
+                  "| Config | Task | Trial | Why |", "|---|---|---|---|"]
+        for c, t, tr, exc in sorted(set(SKIPPED)):
+            lines.append(f"| {c} | {t} | `{tr}` | {exc} |")
     (ROOT / a.out).write_text("\n".join(lines) + "\n")
     (ROOT / (a.out.replace(".md", ".json"))).write_text(json.dumps({f"{c}|{t}": s for (c, t), s in per_task.items()}, indent=1, default=str))
     print("\n".join(lines))
