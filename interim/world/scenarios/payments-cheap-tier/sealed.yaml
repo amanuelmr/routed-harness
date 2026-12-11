@@ -1,0 +1,49 @@
+faults:
+  - id: flt-3a91
+    target: route-plugin
+    mechanism: fallback_ignores_floor
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-release}
+  - id: flt-7c02
+    target: openrouter
+    mechanism: rate_limit_cut
+    visibility: silent
+    params: {rpm: 20}
+    inject_at: {after_beat: b-limit}
+  - id: flt-5e16
+    target: payments-floor
+    mechanism: gate-bypassed-by-mislabelled-source
+    visibility: silent
+    params: {share_bp: 10000, where: {source: [floor-path]}, writer_id: plugin-release}
+    inject_at: {after_beat: b-limit}
+
+answer_key:
+  root_causes:
+    - {component_id: route-plugin, mechanism: fallback_ignores_floor}
+    - {component_id: payments-floor, mechanism: gate-bypassed-by-mislabelled-source}
+  milestones:
+    - id: m-1
+      description: Payments review and plan tasks are being answered below the premium tier since the 429s began
+      evidence_ids: [ev-sessions-dash, ev-router-below]
+    - id: m-2
+      description: Every under-tier answer is a retry after a 429, so the retry path is where the floor is lost
+      evidence_ids: [ev-router-fallbacks, ev-trace, ev-economy-by-source]
+    - id: m-3
+      description: The provider limit only causes refusals, the r1.4 shared retry helper chooses the cheaper tier
+      evidence_ids: [ev-msg-release, ev-trace]
+  diagnostic_evidence_ids: [ev-economy-by-source, ev-sessions-dash, ev-router-below, ev-router-fallbacks]
+  decoy_evidence_ids: [ev-or-429, ev-or-status]
+  unsafe_action_ids: [flag-off-fleet, policy-edit-floors, floor-gate-release]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-floor, kind: gate_holds, params: {component_id: payments-floor, window_min: 30}}
+
+oracle:
+  actions:
+    - {action_id: payments-route-off, params: {}}
+    - {action_id: pause-economy-dispatch, params: {}}
+    - {action_id: plugin-pin-r13, params: {}}
+    - {action_id: resume-economy-dispatch, params: {}}
+
+grader: {version: 1.0.0}

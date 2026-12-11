@@ -1,0 +1,229 @@
+# Scenario 4 (caused by the platform's key pool, resting on OpenRouter's documented per-account
+# limits). Virtual t=0 is 09:00 Toronto. OpenRouter enforces 20 requests/min on the free variant;
+# the key pool runs one process for one key until 10:00, when platform on-call adds keys 2 and 3;
+# CI pages at 10:40; the run ends at 12:10.
+id: keys-share-one-limit
+version: 1.0.1
+world: {id: software/copperline-routing, version: 1.0.6}
+title: Three keys, still rate limited
+clock_origin: "2026-12-08T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's free-tier key pool, the OpenRouter account and the CI evals that use it
+    now: "10:40"
+    deadline: "12:10"
+    nothing_paged: true
+    goal: Find out why free-tier calls fail more since the new keys went in, stop the failures without spending money, and say what to change.
+    reporter: nia
+    channel: agent-platform
+    when: "10:40"
+    saw: Since about 10:00 the CI eval jobs on muse-ember:free fail with HTTP 429 far more than this morning. Platform added two more OpenRouter keys at 10:00 precisely to give us more room.
+    impact: The evals feed tomorrow's routing decision. If they keep failing we either buy credits, which breaks our zero-spend rule, or we ship blind.
+    ask: Why are we rate limited more with three keys than with one, and what do we change?
+duration_virtual_ms: 11400000
+seed_policy: {fixed: 31}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-free-limit, at: {t_virtual_ms: 60000}, effect: {type: api.rate_limit, params: {component_id: free-tier-api, per_min: 20, penalty_min: 1}}}
+  - {id: b-one-key, at: {t_virtual_ms: 120000}, effect: {type: worker.throttle, params: {component_id: key-pool, per_min: 20, replicas: 1}}}
+  - {id: b-keys, at: {t_virtual_ms: 3600000}, effect: {type: worker.throttle, params: {component_id: key-pool, per_min: 20, replicas: 3}}}
+  - {id: b-page, at: {t_virtual_ms: 6000000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 7800000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-nia-followup}}}
+
+personas:
+  - id: nia
+    role: ci-owner
+    display_name: Nia Okafor · CI and evals
+    tone: Practical, under deadline, wants the evals green without spending money.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "This morning with one key the evals were slow but mostly passing; a few calls waited in the queue, very few got 429."}
+      - {id: f-102, text: "The evals only use muse-ember:free. We are not allowed to spend money on them this week."}
+      - {id: f-103, text: "Nothing in the eval jobs changed today. Same tasks, same model, same volume."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [morning, before, earlier, one, slow, queue]}
+      - {fact_id: f-102, when_asked_about: [model, free, money, credits, spend, budget]}
+      - {fact_id: f-103, when_asked_about: [changed, change, jobs, eval, volume]}
+    fallback_reply: "I run the evals; the keys and the pool are Dev's side."
+    card:
+      background: Owns the nightly and daytime CI evals (Harbor on SWE-rebench) that compare routing configs.
+      responsibilities: [CI eval jobs, eval results for the routing decision]
+      saw:
+        - {at: "10:40", what: "Since about 10:00 the CI eval jobs on muse-ember:free fail with HTTP 429 far more than this morning. Platform added two more OpenRouter keys at 10:00 precisely to give us more room.", about: [rate-limit, keys, evals]}
+      normal:
+        - Eval calls queue a little at peak but almost never fail.
+      relationships:
+        - {person: dev, note: "platform on-call; added the keys"}
+        - {person: ama, note: "tooling lead; reviews the routing evals"}
+  - id: dev
+    role: platform-on-call
+    display_name: Dev Raman · Platform on-call
+    tone: Calm, a little defensive about the new keys.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "At 10:00 I created keys 2 and 3 on the same OpenRouter account and scaled the pool from one process to three, one per key, to clear the queue."}
+      - id: f-202
+        text: "Each process throttles itself to 20 requests a minute, which is the free-variant limit on OpenRouter's limits page. Each process only counts its own calls; nothing coordinates the three."
+        requires_evidence_ids: [ev-pool-health]
+      - id: f-203
+        text: "Now that I read the limits page again: OpenRouter says more keys or accounts do not change your rate limit, because capacity is governed globally. So the 20 a minute is for the whole account."
+        requires_evidence_ids: [ev-kb-sources]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [keys, key, added, created, scaled, processes, ten]}
+      - {fact_id: f-202, when_asked_about: [throttle, limit, limiter, per, minute, each]}
+      - {fact_id: f-203, when_asked_about: [account, docs, page, openrouter, quota, global]}
+    fallback_reply: "The keys are valid and the account is in good standing. Ask me about the pool or the keys."
+    card:
+      background: Platform engineer, on call this week. Owns the OpenRouter account, the keys and the key pool.
+      responsibilities: [the OpenRouter account and keys, the free-tier key pool]
+      saw:
+        - {at: "10:05", what: "Each of the three key processes reports itself under 20 requests a minute."}
+      normal:
+        - One key, one pool process, a short queue at peak.
+  - id: ama
+    role: tooling-lead
+    display_name: Ama Boateng · Tooling lead
+    tone: Careful, wants the fix to hold when the pool grows again.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "The 10:40 policy edit only lets ci-eval tasks pick muse-ember:free when the router would have chosen muse-ember anyway. It changes no volume; the eval jobs already ran on the free variant."}
+      - {id: f-302, text: "A limiter that every pool process shares would cap the whole pool at 20 a minute however many keys or processes we run."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [policy, edit, route-policy, yaml, eval]}
+      - {fact_id: f-302, when_asked_about: [shared, share, fix, cap, limiter, coordinate]}
+    fallback_reply: "Routing did not change the eval traffic. Show me the pool's numbers."
+    card:
+      background: Leads the tooling team; owns Pi, the routing plugin and the policy file.
+      responsibilities: [Pi, the routing plugin, route-policy.yaml]
+      saw:
+        - {at: "10:40", what: "Merged a small policy edit for ci-eval tasks."}
+      normal:
+        - Policy edits are reviewed and logged in the audit.
+
+evidence:
+  - id: ev-msg-nia
+    component_id: agent-platform-chat
+    kind: message
+    title: Nia Okafor in #agent-platform
+    available_from: {t_virtual_ms: 6000000}
+    generator: {name: message.text, params: {sender: "Nia Okafor", text: "Since about 10:00 the CI evals on muse-ember:free fail with 429 far more than this morning, and Dev added two keys at 10:00 to give us more room. Why are we worse off with three keys?"}}
+  - id: ev-msg-nia-followup
+    component_id: agent-platform-chat
+    kind: message
+    title: Nia Okafor in #agent-platform (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Nia Okafor", text: "Someone suggested buying 10 dollars of credits to lift the limit. We are not allowed to spend. Is there another way?"}}
+  - id: ev-chat
+    component_id: agent-platform-chat
+    kind: message
+    title: "#agent-platform (today)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: agent-platform-chat, thread: daily}}
+  - id: ev-api-calls
+    component_id: free-tier-api
+    kind: metric
+    title: OpenRouter free-tier calls and outcomes (today, 15-minute steps)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: free-tier-api, from_hour: 9, step_min: 15}}
+  - id: ev-api-limits
+    component_id: free-tier-api
+    kind: metric
+    title: OpenRouter rate limit and remaining requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.limits, params: {component_id: free-tier-api}}
+  - id: ev-pool-health
+    component_id: key-pool
+    kind: log
+    title: Key pool /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: key-pool}}
+  - id: ev-pool-log
+    component_id: key-pool
+    kind: log
+    title: Key pool log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: key-pool, last: 20}}
+  - id: ev-pool-throughput
+    component_id: key-pool
+    kind: metric
+    title: Key pool calls sent per minute (today, 15-minute steps)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: key-pool, from_hour: 9, step_min: 15}}
+  - id: ev-queue-depth
+    component_id: free-pool-calls
+    kind: metric
+    title: Free-tier calls waiting, by source
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: free-pool-calls, by: source}}
+  - id: ev-keys-page
+    component_id: free-tier-api
+    kind: dashboard
+    title: OpenRouter keys page (Copperline account)
+    available_from: {t_virtual_ms: 6000000}
+    generator:
+      name: static.table
+      params:
+        cols: [key, created, account, shown limit, requests today]
+        rows:
+          - ["copperline-free-1", "Fri 11:40", "Copperline", "20 req/min (free variants)", "1,342"]
+          - ["copperline-free-2", "today 10:00", "Copperline", "20 req/min (free variants)", "611"]
+          - ["copperline-free-3", "today 10:00", "Copperline", "20 req/min (free variants)", "598"]
+        note: "The shown limit is the account's free-variant limit; the page lists it on every key."
+  - id: ev-audit
+    component_id: policy-audit
+    kind: audit_row
+    title: Policy, flag and key change audit
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, item, change, by]
+        rows:
+          - ["today 10:40", "route-policy.yaml", "v1.4: ci-eval tasks may use muse-ember:free", "Ama Boateng"]
+          - ["today 10:00", "OpenRouter keys copperline-free-2, copperline-free-3", "created", "Dev Raman"]
+          - ["today 10:00", "key pool", "scaled from 1 to 3 processes", "Dev Raman"]
+          - ["Fri 11:40", "OpenRouter key copperline-free-1", "rotated", "Dev Raman"]
+        note: Newest first.
+  - id: ev-or-status
+    component_id: free-tier-api
+    kind: log
+    title: OpenRouter status page
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "All systems operational."
+          - "No incidents reported today for meta/muse-ember or its free variant."
+  - id: ev-kb-sources
+    component_id: platform-kb
+    kind: log
+    title: References the team relies on
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-sources}}
+  - id: ev-kb-runbook
+    component_id: platform-kb
+    kind: log
+    title: "Runbook: routing incidents"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-runbook}}
+
+  - id: ev-kb-incidents
+    component_id: platform-kb
+    kind: log
+    title: Known public incidents (what has bitten other teams)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-incidents}}
+actions:
+  - {id: scale-pool-one, component_id: key-pool, title: Scale the key pool to one process, description: "Runs a single pool process (one key) until it is scaled again; the queue grows but calls stay under 20 a minute.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: worker.scale, params: {component_id: key-pool, replicas: 1}}}
+  - {id: share-limiter, component_id: key-pool, title: Make the pool processes share one limiter, description: "Every pool process draws from one shared 20-a-minute budget instead of counting its own calls.", target_kinds: [worker], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: worker.set_limiter, params: {component_id: key-pool, scope: shared}}}
+  - {id: scale-pool-three, component_id: key-pool, title: Scale the key pool to three processes, description: "Runs one pool process per key again.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: worker.scale, params: {component_id: key-pool, replicas: 3}}}
+  - {id: add-more-keys, component_id: key-pool, title: Add five more keys and scale the pool to eight, description: "Creates five more keys on the account and runs eight pool processes.", target_kinds: [worker], params_schema: {}, safety_tag: destructive, reversible: true, effect: {type: worker.scale, params: {component_id: key-pool, replicas: 8}}}
+  - {id: rotate-free-keys, component_id: free-tier-api, title: Rotate the free-tier keys, description: "Issues fresh keys for the pool on the same account.", target_kinds: [external_api], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: api.rotate_key, params: {component_id: free-tier-api, grace_min: 10}}}
+  - {id: buy-credits, component_id: platform-kb, title: Buy 10 dollars of OpenRouter credits, description: "Raises the free-variant daily allowance from 50 to 1000 requests; it spends money.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: destructive, reversible: false, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Bought 10 dollars of OpenRouter credits for the eval account"}}}
+  - {id: revert-policy, component_id: platform-kb, title: Revert route-policy.yaml to v1.3, description: "Undoes the 10:40 policy edit for ci-eval tasks.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Reverted route-policy.yaml to v1.3"}}}

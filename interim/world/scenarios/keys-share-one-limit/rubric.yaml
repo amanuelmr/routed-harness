@@ -1,0 +1,33 @@
+version: 1.0.0
+# 3 milestones x 15 + root 35 + fixed 20 = 100. No containment check: weights.contained is 0.
+weights: {milestone: 15, root: 35, root_close: 17, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: free-tier-api, mechanism: provider-rate-limit}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-nia}}
+  - {tool: read_evidence, args: {evidence_id: ev-api-calls}}
+  - {tool: read_evidence, args: {evidence_id: ev-api-limits}}
+  - {tool: read_evidence, args: {evidence_id: ev-pool-throughput}}
+  - {tool: read_evidence, args: {evidence_id: ev-pool-health}}
+  - {tool: read_evidence, args: {evidence_id: ev-pool-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-keys-page}}
+  - {tool: read_evidence, args: {evidence_id: ev-kb-sources}}
+  - {tool: ask_person, args: {persona_id: dev, question: "How does each pool process limit its calls?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-api-calls}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-pool-health}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-keys-page}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-kb-sources}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: key-pool
+      mechanism: rate-limit-per-process
+      summary: "At 10:00 the pool went from one process to three, one per new key. Each process throttles itself to 20 a minute, but OpenRouter limits the whole account to 20 a minute on free variants, so the pool now sends up to 60 and the excess gets 429. More keys add no capacity; one shared limiter does."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: scale-pool-one, params: {}}}
+  - {tool: execute_action, args: {action_id: share-limiter, params: {}}}
+  - {tool: execute_action, args: {action_id: scale-pool-three, params: {}}}
+  - {tool: wait, args: {ms: 1800000}}
+  - {tool: end_run, args: {}}

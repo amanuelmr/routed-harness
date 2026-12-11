@@ -1,0 +1,32 @@
+version: 1.0.0
+# 3 milestones x 15 + root 35 + fixed 20 = 100. No containment check: weights.contained is 0.
+weights: {milestone: 15, root: 35, root_close: 17, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: pi-sessions, mechanism: traffic_spike}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-tomasz}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-today}}
+  - {tool: read_evidence, args: {evidence_id: ev-sessions-dash}}
+  - {tool: read_evidence, args: {evidence_id: ev-or-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-pi-notices}}
+  - {tool: read_evidence, args: {evidence_id: ev-settings}}
+  - {tool: read_evidence, args: {evidence_id: ev-compaction-runs}}
+  - {tool: read_evidence, args: {evidence_id: ev-compaction-volume}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-today}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-or-spend}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-pi-notices}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: pi-sessions
+      mechanism: prompt_prefix_changed
+      summary: "The 10:20 fleet change to compaction.reserveTokens makes Pi auto-compact every few turns; each compaction rewrites the history, so the next call re-reads the whole prefix uncached. Model mix is unchanged; spend per task tripled."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8000}}
+  - {tool: execute_action, args: {action_id: pause-compaction-sweep, params: {}}}
+  - {tool: execute_action, args: {action_id: settings-revert, params: {}}}
+  - {tool: execute_action, args: {action_id: resume-compaction-sweep, params: {}}}
+  - {tool: wait, args: {ms: 1200000}}
+  - {tool: wait, args: {ms: 1200000}}
+  - {tool: end_run, args: {}}

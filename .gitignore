@@ -1,0 +1,17 @@
+# secrets: never commit
+sandbox/keys.env
+sandbox/.keys.runtime
+**/keys.env
+*.env
+# local only
+.venv/
+datasets/
+vendor/
+sandbox/work/
+sandbox/pi-home/
+.smoke/
+jobs/
+plugin/node_modules/
+interim/build/
+.DS_Store
+__pycache__/

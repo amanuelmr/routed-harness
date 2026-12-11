@@ -1,0 +1,38 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "nvidia": {
+      "name": "NVIDIA API Catalog",
+      "baseUrl": "https://integrate.api.nvidia.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$NVIDIA_API_KEY",
+      "models": [
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b",
+          "name": "Nemotron 3 Ultra (NVIDIA)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": { "input": 0.30, "output": 1.20, "cacheRead": 0.06, "cacheWrite": 0.30 }
+        }
+      ]
+    },
+    "google2": {
+      "name": "Google (second free-tier project)",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "api": "google-generative-ai",
+      "apiKey": "$GEMINI_API_KEY_2",
+      "models": [
+        {
+          "id": "gemini-4-hydrogen",
+          "name": "Gemini 4 Hydrogen (project 2)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 65536,
+          "cost": { "input": 1.50, "output": 7.50, "cacheRead": 0.075, "cacheWrite": 1.50 }
+        }
+      ]
+    }
+  }
+}

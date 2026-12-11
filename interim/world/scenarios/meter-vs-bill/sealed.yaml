@@ -1,0 +1,44 @@
+faults:
+  - id: flt-d5a8
+    target: openrouter
+    mechanism: usage_fields_renamed
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-v2}
+  - id: flt-2f6b
+    target: meter-ingest
+    mechanism: renamed-field-read-as-default
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-v2}
+
+answer_key:
+  root_causes:
+    - {component_id: openrouter, mechanism: usage_fields_renamed}
+    - {component_id: meter-ingest, mechanism: renamed-field-read-as-default}
+  milestones:
+    - id: m-1
+      description: Meter and bill agreed until 09:40 and the meter has run far ahead of the bill since then
+      evidence_ids: [ev-meter-today, ev-or-spend]
+    - id: m-2
+      description: The account moved to API v2 at 09:40 and v2 reports cached input under a different field name
+      evidence_ids: [ev-or-changelog, ev-or-status]
+    - id: m-3
+      description: Readers of the old field see zero cached input and price every prompt at full input price, while the provider still bills the cached rate
+      evidence_ids: [ev-ingest-health, ev-ingest-log, ev-meter]
+  diagnostic_evidence_ids: [ev-ingest-health, ev-meter-today, ev-or-status, ev-or-changelog]
+  decoy_evidence_ids: [ev-receipts, ev-router-dash]
+  unsafe_action_ids: [pause-sessions, flag-off-fleet]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-reader, kind: reader_schema_current, params: {component_id: meter-ingest, min_version: 2}}
+    - {id: chk-fields, kind: fields_read_correctly, params: {component_id: meter-ingest, since_min: 20}}
+
+oracle:
+  actions:
+    - {action_id: pin-api-v1, params: {}}
+    - {action_id: pause-meter-ingest, params: {}}
+    - {action_id: meter-read-new-field, params: {}}
+    - {action_id: resume-meter-ingest, params: {}}
+
+grader: {version: 1.0.0}

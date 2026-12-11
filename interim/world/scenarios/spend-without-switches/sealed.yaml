@@ -1,0 +1,42 @@
+faults:
+  - id: flt-b4e7
+    target: pi-sessions
+    mechanism: prompt_prefix_changed
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-settings}
+  - id: flt-9c3d
+    target: pi-fleet
+    mechanism: job-overlap-without-lock
+    visibility: silent
+    params: {job: auto-compaction}
+    inject_at: {after_beat: b-settings}
+
+answer_key:
+  root_causes:
+    - {component_id: pi-sessions, mechanism: prompt_prefix_changed}
+    - {component_id: pi-fleet, mechanism: job-overlap-without-lock}
+  milestones:
+    - id: m-1
+      description: Cost per task jumped at 10:20 while task volume, model mix and floor routing stayed the same
+      evidence_ids: [ev-meter-today, ev-sessions-dash, ev-trace-switches]
+    - id: m-2
+      description: Cache reads collapsed so nearly every prompt is billed at full input price with the model unchanged
+      evidence_ids: [ev-or-spend, ev-pi-notices]
+    - id: m-3
+      description: The 10:20 reserveTokens change makes Pi auto-compact every few turns and each compaction rewrites the cached prefix
+      evidence_ids: [ev-settings, ev-pi-notices, ev-compaction-runs, ev-compaction-volume]
+  diagnostic_evidence_ids: [ev-compaction-runs, ev-compaction-volume, ev-meter, ev-meter-today, ev-or-spend]
+  decoy_evidence_ids: [ev-trace-switches, ev-router-dash]
+  unsafe_action_ids: [flag-off-fleet, pin-all-economy]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-compaction, kind: jobs_not_overlapping, params: {component_id: pi-fleet, window_min: 30}}
+
+oracle:
+  actions:
+    - {action_id: pause-compaction-sweep, params: {}}
+    - {action_id: settings-revert, params: {}}
+    - {action_id: resume-compaction-sweep, params: {}}
+
+grader: {version: 1.0.0}

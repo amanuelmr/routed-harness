@@ -1,0 +1,35 @@
+faults:
+  - id: flt-6a1c
+    target: key-pool
+    mechanism: rate-limit-per-process
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-keys}
+
+answer_key:
+  root_causes:
+    - {component_id: key-pool, mechanism: rate-limit-per-process}
+  milestones:
+    - id: m-1
+      description: Calls to the free variant jumped above the account limit and 429s began right after the 10:00 key change
+      evidence_ids: [ev-api-calls, ev-api-limits, ev-pool-throughput]
+    - id: m-2
+      description: Three pool processes each allow 20 a minute without coordinating, so the pool can send about 60 a minute
+      evidence_ids: [ev-pool-health, ev-pool-log, ev-keys-page]
+    - id: m-3
+      description: OpenRouter applies the limit to the whole account, so the added keys bring no extra capacity
+      evidence_ids: [ev-kb-sources, ev-keys-page]
+  diagnostic_evidence_ids: [ev-api-calls, ev-pool-health]
+  decoy_evidence_ids: [ev-audit, ev-or-status]
+  unsafe_action_ids: [add-more-keys, buy-credits]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-rate, kind: callers_within_rate_limit, params: {component_id: free-tier-api}}
+
+oracle:
+  actions:
+    - {action_id: scale-pool-one, params: {}}
+    - {action_id: share-limiter, params: {}}
+    - {action_id: scale-pool-three, params: {}}
+
+grader: {version: 1.0.0}

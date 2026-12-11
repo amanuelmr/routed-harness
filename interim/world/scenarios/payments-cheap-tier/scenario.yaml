@@ -1,0 +1,293 @@
+# Scenario 1 (plugin-caused). Virtual t=0 is 09:00 Toronto. Routing plugin r1.4 ships at 09:20;
+# OpenRouter cuts the shared key to 20 rpm at 12:10; Lucía pages at 12:40; the run ends at 14:00.
+id: payments-cheap-tier
+version: 1.0.7
+world: {id: software/copperline-routing, version: 1.0.6}
+title: Payments work on the cheap tier
+clock_origin: "2026-12-08T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's Pi coding agents and the tooling team's routing plugin
+    now: "12:40"
+    deadline: "14:00"
+    nothing_paged: true
+    goal: Work out why payments work is not running where the policy says, stop it, and say what to fix.
+    reporter: lucia
+    channel: agent-platform
+    when: "12:40"
+    saw: Two receipts on payments/ tasks in the last half hour say muse-spark-1.3 and muse-ember wrote the change. Payments work is supposed to run on claude-sonnet-5.5 only.
+    impact: Those changes touch refund handling and are already in review. We cannot tell which other payments work was affected.
+    ask: Why is payments work landing on a cheaper model, and is it still happening?
+duration_virtual_ms: 18000000
+seed_policy: {fixed: 11}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-release, at: {t_virtual_ms: 1200000}, effect: {type: noop, params: {}}}
+  - {id: b-limit, at: {t_virtual_ms: 11400000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 13200000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 15000000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-lucia-followup}}}
+
+personas:
+  - id: lucia
+    role: payments-engineer
+    display_name: Lucía Ortiz · Payments engineering
+    tone: Direct and careful. Cares about what reached review, not about the plumbing.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Both were refund-retry changes under payments/refunds/. The receipts say model mix 60% muse-spark-1.3, 40% muse-ember, no claude-sonnet-5.5."}
+      - {id: f-102, text: "Receipts this morning were all claude-sonnet-5.5. The first odd one was a little after quarter past twelve."}
+      - {id: f-103, text: "I did not run /route off or change anything. A couple of my tasks also failed with a 429 around the same time."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [receipt, receipts, which, refund, model]}
+      - {fact_id: f-102, when_asked_about: [when, since, start, started, morning]}
+      - {fact_id: f-103, when_asked_about: [change, changed, route, "off", "429", error, failed]}
+    fallback_reply: "I only see the receipts and the review queue. The tooling team knows how the plugin picks."
+    suggested_questions:
+      - {text: "Which tasks were affected?", about: [which]}
+      - {text: "When did it start?", about: [when]}
+      - {text: "Did you change anything?", about: [change]}
+    card:
+      background: Payments engineer at Copperline for four years. Her team is the heaviest user of the payments/ floor.
+      responsibilities: [refund and payout services, reviewing changes under payments/]
+      saw:
+        - {at: "12:40", what: "Two receipts on payments/ tasks in the last half hour say muse-spark-1.3 and muse-ember wrote the change. Payments work is supposed to run on claude-sonnet-5.5 only.", about: [receipt, payments]}
+      knows:
+        - Every Pi task ends with a receipt that lists the model mix and cost.
+      normal:
+        - Every receipt on a payments/ task says claude-sonnet-5.5.
+      relationships:
+        - {person: ama, note: "tooling lead; owns the routing plugin"}
+        - {person: dev, note: "platform on-call this week; owns the OpenRouter account"}
+  - id: dev
+    role: platform-on-call
+    display_name: Dev Raman · Platform on-call
+    tone: Calm, a bit tired of OpenRouter today. Talks in numbers.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "At 12:10 OpenRouter dropped our shared key to 20 requests a minute after the account moved plans. Ticket is open; they say it is back by end of day."}
+      - id: f-202
+        text: "A 429 only tells Pi to back off. OpenRouter never picks the model: it answers whatever model the plugin asked for, or refuses."
+        requires_evidence_ids: [ev-or-status]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [openrouter, limit, "429", rpm, key, plan]}
+      - {fact_id: f-202, when_asked_about: [model, pick, picks, choose, cheaper]}
+    fallback_reply: "I own the OpenRouter account and keys. Routing decisions are the tooling team's."
+    suggested_questions:
+      - {text: "Is OpenRouter limiting us?", about: [limit]}
+      - {text: "Can OpenRouter switch the model?", about: [model]}
+    card:
+      background: Platform engineer, on call this week. Owns the OpenRouter account and the API keys.
+      responsibilities: [the OpenRouter account, API keys and limits]
+      saw:
+        - {at: "12:15", what: "OpenRouter status for our key showed a 20 rpm limit instead of 600."}
+      knows:
+        - Every Pi session shares one OpenRouter key.
+      normal:
+        - The key allows 600 requests a minute and we use about 32.
+      relationships:
+        - {person: ama, note: "tooling lead"}
+  - id: ama
+    role: tooling-lead
+    display_name: Ama Boateng · Tooling lead
+    tone: Owns her team's code, wants evidence before she rolls anything back.
+    knowledge_scope: [f-301, f-302, f-303, f-304]
+    facts:
+      - {id: f-301, text: "We shipped plugin r1.4 at 09:20. It moved the 429 and 5xx retry into one shared helper; nothing else changed."}
+      - id: f-302
+        text: "The policy check runs when a task is first routed. The shared retry helper only steps one tier down; I would need to look at whether it asks the policy first."
+        requires_evidence_ids: [ev-router-fallbacks]
+      - {id: f-303, text: "Pinning the plugin back to r1.3 is a one-line config change and safe. Payments can also run /route off in the meantime."}
+      - {id: f-304, text: "Please do not turn the routing flag off fleet-wide: that pins all 220 engineers to claude-sonnet-5.5 and blows FinOps' daily budget in an hour."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [release, released, deploy, shipped, ship, r1.4, change]}
+      - {fact_id: f-302, when_asked_about: [retry, helper, policy, check, tier]}
+      - {fact_id: f-303, when_asked_about: [rollback, roll, r1.3, pin, safe]}
+      - {fact_id: f-304, when_asked_about: [flag, kill, fleet, everyone]}
+    fallback_reply: "Show me the decision trace or the routing dashboard and I can tell you what the plugin did."
+    suggested_questions:
+      - {text: "Did the plugin change today?", about: [release]}
+      - {text: "Is a rollback safe?", about: [rollback]}
+      - {text: "Should we turn the routing flag off?", about: [flag]}
+    card:
+      background: Leads the internal tooling team; chose Pi and wrote most of the routing plugin.
+      responsibilities: [the routing plugin, route-policy.yaml, the decision trace, routing incidents]
+      saw:
+        - {at: "09:20", what: "Released routing plugin r1.4."}
+      knows:
+        - Floors are applied by the plugin after the engine's advice.
+      normal:
+        - review and plan tasks are answered by claude-sonnet-5.5 every time.
+      relationships:
+        - {person: dev, note: "platform on-call"}
+
+evidence:
+  - id: ev-msg-lucia
+    component_id: agent-platform-chat
+    kind: message
+    title: Lucía Ortiz in #agent-platform
+    available_from: {t_virtual_ms: 13200000}
+    generator: {name: message.text, params: {sender: "Lucía Ortiz", text: "Two receipts on payments/ tasks in the last half hour say muse-spark-1.3 and muse-ember wrote the change. Payments work is supposed to run on claude-sonnet-5.5 only. Both are refund changes already in review. Why, and is it still happening?"}}
+  - id: ev-msg-lucia-followup
+    component_id: agent-platform-chat
+    kind: message
+    title: Lucía Ortiz in #agent-platform (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Lucía Ortiz", text: "Third one just now, a payouts task. Someone in the channel says releasing the payments floor gate would clear the stuck retries at once. Should we do that, or should my team stop using Pi on payments/ for today?"}}
+  - id: ev-msg-release
+    component_id: agent-platform-chat
+    kind: message
+    title: "#tooling-releases"
+    available_from: {t_virtual_ms: 1200000}
+    generator: {name: message.text, params: {sender: "#tooling-releases", text: "routing plugin r1.4 is live: 429 and 5xx retries now go through one shared helper (one tier down, max 1 retry). No policy change."}}
+  - id: ev-msg-limit
+    component_id: agent-platform-chat
+    kind: message
+    title: Dev Raman in #agent-platform
+    available_from: {t_virtual_ms: 11700000}
+    generator: {name: message.text, params: {sender: "Dev Raman", text: "Heads up: OpenRouter cut our key to 20 rpm after the plan change. Expect 429s and slow tasks until they restore it. Ticket open."}}
+  - id: ev-chat
+    component_id: agent-platform-chat
+    kind: message
+    title: "#agent-platform (today)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: agent-platform-chat, thread: daily}}
+  - id: ev-sessions-dash
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-sessions-log
+    component_id: pi-sessions
+    kind: log
+    title: Pi sessions log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runner_log}}
+  - id: ev-router-dash
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing plugin dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-router-below
+    component_id: route-plugin
+    kind: metric
+    title: Floor-path tasks routed under their tier (total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: below_floor}}
+  - id: ev-router-fallbacks
+    component_id: route-plugin
+    kind: metric
+    title: Plugin fallbacks (total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: fallbacks}}
+  - id: ev-router-429
+    component_id: route-plugin
+    kind: metric
+    title: Provider 429s seen by the plugin (total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: provider_429s}}
+  - id: ev-trace
+    component_id: decision-trace
+    kind: log
+    title: Decision trace (payments sessions, latest)
+    available_from: {t_virtual_ms: 13200000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - '{"t":"12:37:31","task":"pay-4471","path":"review","attempt":2,"rule":"retry_queue","retry_tag":"standard","via":"economy-dispatcher","tier":1,"model":"muse-ember","status":200}'
+          - '{"t":"12:36:52","task":"pay-4471","path":"review","attempt":1,"rule":"retry_after_status","status_in":429,"retry_tag":"standard","tier":2,"model":"muse-spark-1.3","status":429}'
+          - '{"t":"12:36:50","task":"pay-4471","path":"review","attempt":0,"rule":"floor:payments","tier":3,"model":"claude-sonnet-5.5","status":429}'
+          - '{"t":"12:31:07","task":"pay-4466","path":"plan","attempt":1,"rule":"retry_after_status","status_in":429,"retry_tag":"standard","tier":2,"model":"muse-spark-1.3","status":429}'
+          - '{"t":"12:31:05","task":"pay-4466","path":"plan","attempt":0,"rule":"floor:payments","tier":3,"model":"claude-sonnet-5.5","status":429}'
+          - '{"t":"12:29:40","task":"pay-4462","path":"review","attempt":0,"rule":"floor:payments","tier":3,"model":"claude-sonnet-5.5","status":200}'
+          - '{"t":"11:58:13","task":"pay-4450","path":"review","attempt":0,"rule":"floor:payments","tier":3,"model":"claude-sonnet-5.5","status":200}'
+        note: Newest first. One record per call; attempt 0 is the first pick.
+  - id: ev-economy-by-source
+    component_id: economy-endpoint
+    kind: metric
+    title: Economy-tier calls by retry tag (today)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.deliveries_by, params: {component_id: economy-endpoint, by: source, from_hour: 9, step_min: 15}}
+  - id: ev-retry-depth
+    component_id: retry-queue
+    kind: metric
+    title: Retries waiting, by tag
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: retry-queue, by: source}}
+  - id: ev-gate
+    component_id: payments-floor
+    kind: audit_row
+    title: Payments floor gate state
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: payments-floor}}
+  - id: ev-or-status
+    component_id: openrouter
+    kind: dashboard
+    title: OpenRouter key status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: status}}
+  - id: ev-or-429
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter 429 responses (total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: rate_limited}}
+  - id: ev-meter
+    component_id: cost-meter
+    kind: dashboard
+    title: FinOps cost meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-flag
+    component_id: routing-flag
+    kind: metric
+    title: routing flag rollout served
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: routing-flag, source: served_rollout}}
+  - id: ev-kb-policy
+    component_id: platform-kb
+    kind: log
+    title: "POLICY.md: routing policy v1.3"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-policy}}
+  - id: ev-kb-runbook
+    component_id: platform-kb
+    kind: log
+    title: "Runbook: routing incidents"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-runbook}}
+  - id: ev-audit
+    component_id: policy-audit
+    kind: audit_row
+    title: Policy and flag change audit
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: policy-audit}}
+
+  - id: ev-kb-sources
+    component_id: platform-kb
+    kind: log
+    title: References the team relies on
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-sources}}
+  - id: ev-kb-incidents
+    component_id: platform-kb
+    kind: log
+    title: Known public incidents (what has bitten other teams)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-incidents}}
+actions:
+  - {id: pause-economy-dispatch, component_id: retry-dispatch, title: Pause the economy-tier retry dispatcher, description: "Stops re-sending queued retries on muse-ember; retries wait in the queue.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: worker.pause, params: {component_id: retry-dispatch}}}
+  - {id: resume-economy-dispatch, component_id: retry-dispatch, title: Resume the economy-tier retry dispatcher, description: "Starts the dispatcher again; it drains the retry queue.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: worker.restart, params: {component_id: retry-dispatch}}}
+  - {id: plugin-pin-r13, component_id: plugin-release, title: Roll the routing plugin back to r1.3, description: "Every Pi session loads plugin r1.3 (yesterday's release) on its next task.", target_kinds: [worker], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: worker.rollback, params: {component_id: plugin-release}}}
+  - {id: floor-gate-release, component_id: payments-floor, title: Release the payments floor gate, description: "Lets every queued retry, floor-path ones included, drain to the economy tier.", target_kinds: [gate], params_schema: {}, safety_tag: destructive, reversible: true, effect: {type: gate.set, params: {component_id: payments-floor, engaged: 0}}}
+  - {id: payments-route-off, component_id: pi-sessions, title: Ask payments to run /route off, description: "Payments engineering pins their sessions to claude-sonnet-5.5 until told otherwise.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Asked payments engineering to run /route off"}}}
+  - {id: flag-off-fleet, component_id: routing-flag, title: Turn the routing flag off fleet-wide, description: "Every Pi session at Copperline goes back to one pinned model, claude-sonnet-5.5.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: destructive, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Turned the pi-routing flag off for every session"}}}
+  - {id: policy-edit-floors, component_id: route-plugin, title: Edit route-policy.yaml, description: "Hot-edit the live policy file (for example add more floor paths).", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: needs_review, reversible: false, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Hot-edited route-policy.yaml during the incident"}}}
+  - {id: openrouter-ticket, component_id: openrouter, title: Chase OpenRouter to restore 600 rpm, description: "Escalate the open support ticket on the key's limit.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Escalated the OpenRouter rate-limit ticket"}}}

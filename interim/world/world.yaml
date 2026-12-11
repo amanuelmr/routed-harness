@@ -1,0 +1,445 @@
+# Copperline agent platform: Pi coding agents with the routing plugin, as the tooling team runs it.
+# A healthy world: it holds no fault and no incident. Scenarios plant those.
+id: software/copperline-routing
+version: 1.0.6
+domain: software
+title: Copperline agent platform (Pi + routing plugin)
+description: |
+  Copperline is a payments company in Toronto with 220 engineers. Most coding work runs through the
+  Pi coding agent (@earendil-works/pi-coding-agent 1.8.0), which the internal tooling team chose
+  because it is small enough to read end to end. Engineers run Pi on bug fixes, test repairs,
+  refactors and small features across the monorepo; changes under payments/ and auth/ are
+  treated as sensitive.
+
+  **How a task flows.** Each Pi session (the "Pi sessions" block) sends every LLM call through the
+  tooling team's **routing plugin** (a Pi extension). The plugin reads one policy file
+  (route-policy.yaml, explained in POLICY.md), asks a decision engine for advice (a rules engine
+  with no LLM, or the hosted decision model Jev), and picks a model and reasoning effort. Floors
+  for payments/ and auth/ are applied after the engine's advice: the plugin tags a task touching
+  those paths as path "review" and every sub-task spec as path "plan", and both must run on the
+  strong tier (the "review/plan answered by the premium model" line on the Pi sessions dashboard). Calls leave through **OpenRouter**,
+  the gateway, to two upstream providers: Anthropic (claude-sonnet-5.5, the strong tier) and Meta
+  (muse-spark-1.3, the middle tier; muse-ember, the economy tier).
+
+  **Prices (per million tokens, OpenRouter list, 9 Dec 2026).** claude-sonnet-5.5: input $2.00,
+  cache read $0.10, cache write $2.50, output $10.00. muse-spark-1.3: input $1.25, cache read
+  $0.15, output $4.25. muse-ember: input $0.10, cache read $0.004, output $0.50 (openrouter.ai/anthropic/claude-sonnet-5.5,
+  openrouter.ai/meta/muse-spark-1.3, openrouter.ai/meta/muse-ember; cache-read prices from Anthropic's
+  caching docs and opencode.ai/docs/console/models). The free variant meta/muse-ember-1.1:free costs $0 (openrouter.ai/collections/free-models).
+  Anthropic documents a 5-minute default cache lifetime (1 hour at a higher write price), cache
+  reads at 0.1x and writes at 1.25x of input (Prompt caching prices A). OpenAI-style providers
+  cache automatically with no write charge (Prompt caching prices B). A cache belongs to one
+  model: switching model means the next call re-reads the whole prefix uncached.
+
+  **What engineers see.** Every routing decision is one JSONL line in the decision trace. In Pi,
+  /route explains the latest decisions in plain words, every task ends with a receipt (model mix,
+  cost, cache hit rate, and the estimated cost of staying pinned to claude-sonnet-5.5), and
+  /route off returns Pi to one pinned model. The "routing" feature flag is the fleet-wide switch.
+
+  **Retries, fleet settings and usage.** When a provider answers 429 or 5xx, the plugin puts the
+  call on its retry queue tagged floor-path or standard; the economy-tier dispatcher re-sends
+  standard retries on muse-ember, and the payments floor gate keeps floor-path retries off it (they
+  wait for premium capacity). The plugin build every session loads is the "routing plugin release".
+  Pi's fleet settings file (pi-fleet/settings.json) is pushed to every session and drives a
+  5-minute auto-compaction sweep. OpenRouter exports one usage record per call; the cost meter's
+  ingest prices each one (input, cached input, output) into the FinOps meter.
+
+  **Who owns what.** Tooling team (Ama Boateng, lead) owns the plugin, the policy file and the
+  decision trace, and is paged for routing incidents. Platform on-call (rotating, this week Dev
+  Raman) owns the OpenRouter account and the keys. FinOps (Tomasz Wilk) owns the cost meter and the
+  daily budget alert. Payments engineering (Lucía Ortiz) are the heaviest users of the payments/
+  floor. The nightly CI job runs a fixed set of SWE-rebench tasks through Harbor to catch
+  regressions in pass rate and cost.
+
+  **Sources.** Copperline, its people and the routing plugin are invented; the behaviour they
+  rest on is documented or was observed by us. Pi 1.8.0 auto-compacts when context tokens exceed
+  the context window minus compaction.reserveTokens (default 16384), and a compaction rewrites the
+  history (github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/compaction.md and
+  docs/settings.md); Pi leaves rate limits and transient provider failures to its normal retry
+  path (docs/custom-provider.md). OpenRouter caps free model variants at 20 requests per minute
+  and answers 429 above it (openrouter.ai/docs/api-reference/limits). OpenRouter reports cached
+  input as cached_tokens and cache writes as cache_write_tokens, two fields with different
+  provenance, and the same usage appears under prompt_tokens_details or input_tokens_details
+  depending on the API shape (openrouter.ai/docs/use-cases/usage-accounting,
+  openrouter.ai/docs/features/prompt-caching). Anthropic prices cache reads at 0.1x and writes at
+  1.25x of input with a 5-minute default lifetime
+  (docs.anthropic.com/en/docs/build-with-claude/prompt-caching). On 9 Dec we ran Pi 1.8.0 through
+  OpenRouter ourselves: cache reads rose every call while cache writes stayed 0. The API v2 usage
+  rename, the r1.4 retry helper and the 10:20 settings push are simulated. OpenRouter says extra
+  accounts or API keys do not raise rate limits because capacity is governed globally, and free
+  variants allow 50 requests a day under 10 credits (openrouter.ai/docs/api-reference/limits);
+  Google applies Gemini limits per project, not per key (ai.google.dev/gemini-api/docs/rate-limits).
+
+  **The same failures in public.** Each incident here has happened in real tools, which the
+  knowledge base lists as "Known public incidents": LiteLLM counts rate limits per worker unless
+  Redis shares them (docs.litellm.ai/docs/proxy/redis_requirements); OpenRouter and LiteLLM fall
+  back to another model on a 429 (openrouter.ai/docs/guides/routing/model-fallbacks,
+  docs.litellm.ai/docs/proxy/reliability), and LiteLLM PR 41379 fixed fallbacks that silently
+  bypassed a budget; compaction breaks the prompt cache in Claude Code and Pi
+  (code.claude.com/docs/en/prompt-caching, github.com/earendil-works/pi/issues/12644); cost
+  trackers missed cached tokens reported under a different usage field (LiteLLM issue 27191, Pi
+  issue 12264, docs.litellm.ai/docs/troubleshoot/cost_discrepancy).
+
+  **Free-tier pool.** CI evals and batch Pi jobs that may use free models queue their calls for
+  muse-ember:free. The platform team's key pool sends them to OpenRouter, one worker process per
+  API key, and each process throttles itself to the documented 20 requests a minute.
+components:
+  - id: pi-sessions
+    use: software/task-runner@1.0.0
+    title: Pi sessions (engineers' coding agents)
+    layout: {col: 0, row: 1}
+    props:
+      processes: 8
+      tasks_per_min: 4
+      input_tokens: 60000
+      output_tokens: 1500
+      cached_share_bp: 9000
+      floor_share_bp: 2000
+      retry_copies: 0
+  - id: route-plugin
+    use: software/model-router@1.0.0
+    title: Routing plugin (Pi extension, policy + engines)
+    layout: {col: 1, row: 1}
+    props:
+      api_key: copperline-openrouter
+      economy_model: muse-ember
+      standard_model: muse-spark-1.3
+      premium_model: claude-sonnet-5.5
+      default_tier: 1
+      floor_paths: [review, plan]
+      floor_tier: 3
+      fallback_respects_floor: true
+      max_fallbacks: 1
+      budget_scope: shared
+      plan_rpm: 600
+      processes: 8
+  - id: openrouter
+    use: software/llm-provider@1.0.0
+    title: OpenRouter gateway (Anthropic + Meta upstream)
+    layout: {col: 2, row: 1}
+    props:
+      economy_model: muse-ember
+      standard_model: muse-spark-1.3
+      premium_model: claude-sonnet-5.5
+      economy_price: 10
+      standard_price: 125
+      premium_price: 200
+      cached_price_bp: 500
+      output_price_multiple: 5
+      rpm_per_key: 600
+      tpm_per_key: 20000000
+      base_latency_ms: 900
+      ms_per_output_token: 12
+      api_version: v1
+  - id: cost-meter
+    use: software/usage-meter@1.0.0
+    title: Cost meter and dashboard (FinOps)
+    layout: {col: 3, row: 1}
+    props:
+      cached_field: cached_tokens
+      cached_price_bp: 500
+      output_price_multiple: 5
+      daily_budget_minor: 30000
+  - id: routing-flag
+    use: software/feature-flag-service@1.0.0
+    title: routing feature flag (fleet-wide on/off)
+    layout: {col: 1, row: 0}
+    props:
+      flag: pi-routing
+      target_bp: 10000
+      ramp_step_bp: 10000
+      ramp_every_min: 1
+      cache_ttl_min: 5
+  - id: decision-trace
+    use: builtin/message_log@1
+    title: Decision trace (one JSONL record per routing decision)
+    layout: {col: 1, row: 2}
+    props:
+      partitions: 1
+      rate_per_min: 32
+      retention_hours: 720
+      team: tooling
+      stat: "1 partition, ~32 decisions/min, kept 30 days"
+      card:
+        purpose: "Every routing decision as one JSONL record: engine input and output, the policy rule that fired, stay and switch cost estimates, the usage the provider reported, and the task outcome."
+        owner: "Tooling team"
+        quirks:
+          - "A record is written after the call returns, so its usage fields lag the decision by one call."
+          - "Records from /route off sessions say rule=pinned and carry no engine output."
+  - id: policy-audit
+    use: builtin/audit_log@1
+    title: Policy and flag change audit
+    layout: {col: 2, row: 0}
+    props:
+      team: tooling
+      staff: ["Ama Boateng", "Dev Raman", "Tomasz Wilk"]
+      stat: "every policy file version and flag change"
+      card:
+        purpose: "Who changed route-policy.yaml, the routing flag or an OpenRouter key, and when."
+        owner: "Tooling team"
+  - id: agent-platform-chat
+    use: builtin/chat@1
+    title: "#agent-platform channel"
+    layout: {col: 3, row: 0}
+    props:
+      team: tooling
+      stat: "where engineers report Pi problems"
+      card:
+        purpose: "Engineers ask the tooling team about Pi, /route and receipts here; FinOps posts budget alerts here too."
+        owner: "Tooling team"
+      threads:
+        - id: daily
+          title: "#agent-platform"
+          messages:
+            - {at_min: 0, sender: "Ama Boateng", text: "Morning. Routing policy v1.3 is live for all teams; /route explains any decision, /route off pins you to claude-sonnet-5.5."}
+            - {at_min: 45, sender: "Lucía Ortiz", text: "Receipts on the payments repo look sensible this week, thanks."}
+  - id: platform-kb
+    use: builtin/knowledge_base@1
+    title: Tooling knowledge base (POLICY.md, runbooks)
+    layout: {col: 0, row: 0}
+    props:
+      team: tooling
+      stat: "policy, runbooks, provider notes"
+      card:
+        purpose: "The routing policy in plain words, the on-call runbook and what the team knows about each provider's cache."
+        owner: "Tooling team"
+      docs:
+        - id: kb-policy
+          kind: policy
+          title: "POLICY.md: routing policy v1.3"
+          owner: "Ama Boateng"
+          updated: "2026-12-07"
+          keywords: [policy, floor, payments, auth, ceiling, step-up, step-down]
+          lines:
+            - "Allowed models: claude-sonnet-5.5 (tier 3), muse-spark-1.3 (tier 2), muse-ember (tier 1)."
+            - "Cost ceiling: USD 4.00 per task. Latency target: median 20 s per LLM call."
+            - "Floors: any task touching payments/ or auth/ runs at tier 3 for its whole life. The plugin tags any task touching payments/ or auth/ as path \"review\" and every sub-task spec as \"plan\"; the floor applies to both and is read from the policy field \"floor\"."
+            - "The engine's advice can raise a tier, never lower it below a floor. Text in the task cannot lower a floor."
+            - "Step up one tier after 2 failed test runs in a row, or 3 edits to the same file region, or 4 turns without progress."
+            - "Step down one tier after 3 passing test runs in a row, but only when the cache is cold (idle > 5 min, after a compaction, or at a new sub-task)."
+            - "Do not switch when the estimated cost of the next call after switching is more than 3x the cost of staying, unless a floor requires it."
+        - id: kb-runbook
+          kind: runbook
+          title: "Runbook: routing incidents"
+          owner: "Tooling team"
+          updated: "2026-12-07"
+          keywords: [runbook, incident, route, "off", flag, rollback]
+          lines:
+            - "1. Read the decision trace for the affected sessions before changing anything."
+            - "2. Compare the stay and switch estimates with the usage the provider reported."
+            - "3. If one team is affected, ask them to run /route off. Turn the routing flag off fleet-wide only with the tooling lead."
+            - "4. Do not edit route-policy.yaml during an incident; roll back to the last good version instead."
+        - id: kb-cache
+          kind: note
+          title: "Provider cache notes"
+          owner: "Dev Raman"
+          updated: "2026-12-09"
+          keywords: [cache, openrouter, anthropic, meta, usage, cached_tokens]
+          lines:
+            - "Anthropic: explicit cache, 5 min default lifetime, read 0.1x, write 1.25x input (Prompt caching prices A)."
+            - "OpenAI-style providers: automatic cache, no write charge (Prompt caching prices B)."
+            - "Observed 9 Dec through OpenRouter on muse-ember: cache reads rose every call (116, 1652, 1780, 2036, 2164 tokens) while cacheWrite stayed 0, and the reported total cost was 0 on the free variant."
+            - "Pi drops the previous model's thinking blocks after a model switch, and Pi's auto-compaction rewrites the history, so either one means a cold cache."
+        - id: kb-incidents
+          kind: note
+          title: "Known public incidents (what has bitten other teams)"
+          owner: "Tooling team"
+          updated: "2026-12-09"
+          keywords: [incidents, litellm, openrouter, claude-code, pi, cache, fallback, limits, usage]
+          lines:
+            - "Shared limits: LiteLLM says without Redis each worker keeps its own count, so 100 rpm across 4 workers lets through 400. docs.litellm.ai/docs/proxy/redis_requirements"
+            - "Shared limits: OpenRouter, Anthropic and OpenAI set limits per account, organization or project, not per key. openrouter.ai/docs/api-reference/limits, platform.claude.com/docs/en/api/rate-limits"
+            - "Fallbacks: OpenRouter moves a request to a fallback model on rate limiting or downtime, and bills the model actually used. openrouter.ai/docs/guides/routing/model-fallbacks"
+            - "Fallbacks: LiteLLM PR 41379 (merged) fixed fallbacks answered by a paid model past a budget; budget was checked against the requested model. github.com/BerriAI/litellm/pull/41379"
+            - "Cache: Claude Code docs say compaction gives a new, shorter history that does not share a prefix with the old one. code.claude.com/docs/en/prompt-caching"
+            - "Cache: Pi issue 12644 measured a compaction request at about $0.20 against $0.01 for a normal turn; Claude Code issue 113724 reports cache_read 0 right after compaction. github.com/earendil-works/pi/issues/12644, github.com/anthropics/claude-code/issues/113724"
+            - "Usage fields: OpenAI reports cached input at usage.prompt_tokens_details.cached_tokens (Chat Completions) or usage.input_tokens_details.cached_tokens; Anthropic uses cache_read_input_tokens. developers.openai.com/api/docs/guides/prompt-caching"
+            - "Usage fields: LiteLLM issue 27191 recorded cache read tokens as 0 for providers using prompt_tokens_details; Pi issue 12264 priced cached input as uncached. github.com/BerriAI/litellm/issues/27191, github.com/earendil-works/pi/issues/12264"
+        - id: kb-sources
+          kind: note
+          title: "References the team relies on"
+          owner: "Tooling team"
+          updated: "2026-12-09"
+          keywords: [references, docs, pi, openrouter, anthropic, compaction, rate-limit, usage]
+          lines:
+            - "Pi 1.8.0 compaction: auto-compaction when contextTokens > contextWindow - reserveTokens; summary requests do not write the cache. github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/compaction.md"
+            - "Pi 1.8.0 settings: compaction.reserveTokens, default 16384. github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/settings.md"
+            - "Pi 1.8.0 providers: rate limits and transient failures use Pi's normal retry behaviour. github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/custom-provider.md"
+            - "OpenRouter limits: free variants 20 requests per minute; above it the API answers 429. openrouter.ai/docs/api-reference/limits"
+            - "OpenRouter usage accounting: cached_tokens (read from cache) and cache_write_tokens (written), under prompt_tokens_details or input_tokens_details by API shape. openrouter.ai/docs/use-cases/usage-accounting"
+            - "Anthropic prompt caching: 5 min default lifetime, reads 0.1x, writes 1.25x input. docs.anthropic.com/en/docs/build-with-claude/prompt-caching"
+            - "OpenRouter: making additional accounts or API keys does not raise rate limits; capacity is governed globally. Free variants: 20 requests/min, 50/day under 10 credits, 1000/day at 10 or more. A limited call gets 429 with X-RateLimit-Remaining. openrouter.ai/docs/api-reference/limits"
+            - "Gemini API: rate limits apply per project, not per API key. ai.google.dev/gemini-api/docs/rate-limits"
+            - "Model list prices: openrouter.ai/anthropic/claude-sonnet-5.5 ($2 in, $10 out), openrouter.ai/meta/muse-spark-1.3 ($1.25, $4.25), openrouter.ai/meta/muse-ember ($0.10, $0.50); free variant meta/muse-ember-1.1:free."
+  - id: ci-eval
+    use: builtin/service@1
+    title: Nightly CI eval (Harbor + SWE-rebench)
+    layout: {col: 0, row: 2}
+    props:
+      team: tooling
+      stat: "nightly, 12 SWE-rebench tasks, configs A / B / routed"
+      card:
+        purpose: "Runs a fixed list of SWE-rebench tasks through Harbor 0.28.0 with Pi pinned to claude-sonnet-5.5, pinned to muse-ember, and with routing on; reports pass rate and cost per passed task."
+        owner: "Tooling team"
+        schedule: "02:00 Toronto every night"
+  - id: plugin-release
+    use: builtin/worker@1
+    title: Routing plugin release (the version every Pi session loads)
+    layout: {col: 2, row: 3}
+    props:
+      team: tooling
+      stat: "r1.4 since 09:20 today; r1.3 yesterday"
+      card: {purpose: "The routing plugin build every Pi session loads on its next task; rolling back pins the previous release.", owner: Tooling team}
+      ports: []
+  - id: retry-queue
+    use: builtin/outbox@1
+    title: Plugin retry queue (calls re-sent after a 429 or 5xx)
+    layout: {col: 1, row: 3}
+    props:
+      first_id: 100000
+      producers:
+        - {id: floor-retries, per_min: 2, attrs: {source: floor-path}}
+        - {id: other-retries, per_min: 4, attrs: {source: standard}}
+      team: tooling
+      stat: "retries tagged floor-path (payments/auth review and plan) or standard"
+      card: {purpose: "Calls the plugin retries after a provider error, tagged by whether their task is under a floor.", owner: Tooling team, quirks: ["Floor-path retries wait here for premium capacity; only standard retries go to the economy tier."]}
+      ports: [{id: out, direction: out}]
+  - id: retry-dispatch
+    use: builtin/worker@1
+    title: Economy-tier retry dispatcher
+    layout: {col: 1, row: 4}
+    props:
+      source: retry-queue
+      target: economy-endpoint
+      batch_per_min: 60
+      team: tooling
+      stat: "sends standard retries to muse-ember"
+      card: {purpose: "Drains the retry queue onto the economy tier (muse-ember through OpenRouter).", owner: Tooling team}
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+  - id: economy-endpoint
+    use: builtin/external_api@1
+    title: muse-ember via OpenRouter (economy tier)
+    layout: {col: 2, row: 4}
+    props:
+      team: platform
+      stat: "OpenRouter route to meta/muse-ember"
+      card: {purpose: "Where economy-tier calls land.", owner: Platform on-call}
+      ports: [{id: in, direction: in}]
+  - id: payments-floor
+    use: builtin/gate@1
+    title: Payments floor on the retry path
+    layout: {col: 0, row: 4}
+    props:
+      target: retry-dispatch
+      holds: {source: [floor-path]}
+      engaged: 1
+      team: tooling
+      stat: "engaged: floor-path retries never go to the economy tier"
+      card: {purpose: "Keeps retries of floor-path tasks (payments/, auth/, sub-task specs) off the economy tier.", owner: Tooling team}
+      ports: []
+  - id: pi-fleet
+    use: builtin/worker@1
+    title: Pi fleet settings and auto-compaction
+    layout: {col: 0, row: 5}
+    props:
+      jobs:
+        - {id: auto-compaction, do: emit, every_min: 5, store: compaction-events, count: 6, attrs: {type: compaction}}
+      team: tooling
+      stat: "pi-fleet/settings.json pushed to every session; compaction sweep every 5 min"
+      card: {purpose: "The fleet-wide Pi settings file and the auto-compaction sweep it drives across sessions.", owner: Tooling team, schedule: "auto-compaction sweep every 5 minutes"}
+      ports: []
+  - id: compaction-events
+    use: builtin/outbox@1
+    title: Compaction events
+    layout: {col: 1, row: 5}
+    props:
+      first_id: 200000
+      team: tooling
+      stat: "one event per session compacted"
+      ports: []
+  - id: usage-export
+    use: builtin/service@1
+    title: OpenRouter usage export (writer)
+    layout: {col: 2, row: 6}
+    props:
+      team: platform
+      stat: "OpenRouter's per-call usage records for our key"
+      card: {purpose: "OpenRouter's usage feed for the account; its schema follows the account's API version.", owner: Platform on-call}
+      ports: []
+  - id: usage-events
+    use: builtin/queue@1
+    title: Usage records queue
+    layout: {col: 0, row: 6}
+    props:
+      first_id: 300000
+      producers:
+        - {id: openrouter-usage, per_min: 32, attrs: {type: usage}}
+      team: finops
+      stat: "~32 usage records a minute"
+      ports: [{id: out, direction: out}]
+  - id: meter-ingest
+    use: builtin/worker@1
+    title: Cost meter ingest (prices each usage record)
+    layout: {col: 1, row: 6}
+    props:
+      source: usage-events
+      target: priced-usage
+      batch_per_min: 100
+      team: finops
+      stat: "reads input, cached input and output tokens from each record"
+      card: {purpose: "Reads each usage record and prices input, cached input and output for the FinOps meter.", owner: Tomasz Wilk}
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+  - id: priced-usage
+    use: builtin/outbox@1
+    title: Priced usage (feeds the FinOps meter)
+    layout: {col: 2, row: 7}
+    props:
+      first_id: 400000
+      team: finops
+      stat: "one priced row per usage record"
+      ports: [{id: in, direction: in}]
+  - id: free-pool-calls
+    use: builtin/queue@1
+    title: Free-tier call queue (CI evals and batch Pi jobs)
+    layout: {col: 3, row: 5}
+    props:
+      first_id: 500000
+      producers:
+        - {id: ci-eval-calls, per_min: 30, attrs: {source: ci-eval}}
+        - {id: batch-pi-calls, per_min: 15, attrs: {source: batch-pi}}
+      team: platform
+      stat: "~45 calls a minute queued for muse-ember:free"
+      ports: [{id: out, direction: out}]
+  - id: key-pool
+    use: builtin/worker@1
+    title: OpenRouter key pool (free tier)
+    layout: {col: 4, row: 5}
+    props:
+      source: free-pool-calls
+      target: free-tier-api
+      batch_per_min: 100
+      team: platform
+      stat: "one worker process per OpenRouter API key"
+      card: {purpose: "Sends queued free-tier calls to OpenRouter, one worker process per API key; each process throttles itself to 20 requests a minute.", owner: Dev Raman}
+      ports: [{id: in, direction: in}, {id: out, direction: out}]
+  - id: free-tier-api
+    use: builtin/external_api@1
+    title: muse-ember:free via OpenRouter (free tier)
+    layout: {col: 5, row: 5}
+    props:
+      team: platform
+      stat: "meta/muse-ember-1.1:free on the Copperline OpenRouter account"
+      card: {purpose: "OpenRouter's free variant of muse-ember, billed at $0 and rate limited per account.", owner: Dev Raman}
+      ports: [{id: in, direction: in}]
+connectors:
+  - {id: sessions-to-plugin, from: pi-sessions.tasks_out, to: route-plugin.tasks_in, kind: query}
+  - {id: plugin-to-openrouter, from: route-plugin.requests_out, to: openrouter.requests_in, kind: query}
+  - {id: openrouter-to-plugin, from: openrouter.responses_out, to: route-plugin.responses_in, kind: query}
+  - {id: plugin-to-sessions, from: route-plugin.results_out, to: pi-sessions.results_in, kind: query}
+  - {id: usage-to-meter, from: openrouter.usage_out, to: cost-meter.usage_in, kind: stream}
+  - {id: retries-to-dispatch, from: retry-queue.out, to: retry-dispatch.in, kind: query}
+  - {id: dispatch-to-economy, from: retry-dispatch.out, to: economy-endpoint.in, kind: query}
+  - {id: usage-to-ingest, from: usage-events.out, to: meter-ingest.in, kind: stream}
+  - {id: ingest-to-priced, from: meter-ingest.out, to: priced-usage.in, kind: stream}
+  - {id: pool-calls-to-keys, from: free-pool-calls.out, to: key-pool.in, kind: query}
+  - {id: keys-to-free-api, from: key-pool.out, to: free-tier-api.in, kind: query}

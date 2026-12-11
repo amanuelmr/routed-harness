@@ -1,0 +1,270 @@
+# Scenario 2 (caused inside Pi). Virtual t=0 is 09:00 Toronto. At 10:20 the tooling team raises
+# Pi's compaction.reserveTokens fleet-wide; FinOps pages at 11:30; the run ends at 13:00.
+id: spend-without-switches
+version: 1.0.8
+world: {id: software/copperline-routing, version: 1.0.6}
+title: Spend up, nothing switched
+clock_origin: "2026-12-08T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's Pi coding agents, their routing plugin and the OpenRouter account
+    now: "11:30"
+    deadline: "13:00"
+    nothing_paged: true
+    goal: Find out why LLM spend jumped, stop the bleed without breaking payments routing, and say what to change.
+    reporter: tomasz
+    channel: agent-platform
+    when: "11:30"
+    saw: Since about half past ten the cost meter climbs three to four times faster than yesterday at the same hour. Task volume looks normal.
+    impact: At this rate we pass the daily budget early this afternoon, and FinOps has to freeze Pi for everyone.
+    ask: Is the routing plugin switching models more than it should, and can we stop it?
+duration_virtual_ms: 14400000
+seed_policy: {fixed: 23}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-settings, at: {t_virtual_ms: 4800000}, effect: {type: noop, params: {}}}
+  - {id: b-page, at: {t_virtual_ms: 9000000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 11400000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-tomasz-followup}}}
+
+personas:
+  - id: tomasz
+    role: finops
+    display_name: Tomasz Wilk · FinOps
+    tone: Polite, numbers first, assumes the newest moving part is guilty.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Yesterday 09:00 to 11:30 cost about 1,400. Today the same window is over 2,600 and still accelerating."}
+      - {id: f-102, text: "The number of tasks per hour is the same as yesterday. It is the cost per task that went up."}
+      - {id: f-103, text: "I assumed routing because it is the newest thing. I have not checked which models the money went to."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [yesterday, spend, cost, how, much]}
+      - {fact_id: f-102, when_asked_about: [tasks, volume, traffic, more]}
+      - {fact_id: f-103, when_asked_about: [routing, why, models, model, router]}
+    fallback_reply: "I see the meter and the bill, not how Pi talks to the models."
+    suggested_questions:
+      - {text: "How far above yesterday are we?", about: [yesterday]}
+      - {text: "Is task volume up?", about: [volume]}
+    card:
+      background: FinOps analyst; owns the cost meter and the daily budget alert for LLM spend.
+      responsibilities: [the cost meter, the daily LLM budget]
+      saw:
+        - {at: "11:30", what: "Since about half past ten the cost meter climbs three to four times faster than yesterday at the same hour. Task volume looks normal.", about: [spend, meter]}
+      knows:
+        - The meter prices every usage record from the provider, input, cached input and output separately.
+      normal:
+        - On a normal day the meter reaches about a third of the budget by noon.
+      relationships:
+        - {person: ama, note: "tooling lead; owns Pi settings and the routing plugin"}
+        - {person: dev, note: "platform on-call; owns the OpenRouter account"}
+  - id: ama
+    role: tooling-lead
+    display_name: Ama Boateng · Tooling lead
+    tone: Defensive about the plugin, honest when shown numbers.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "No plugin release today and route-policy.yaml has not changed since Monday."}
+      - id: f-202
+        text: "At 10:20 we pushed a fleet Pi setting: compaction.reserveTokens from 16384 to 120000, to stop context-overflow errors on big monorepo tasks."
+        requires_evidence_ids: [ev-pi-notices]
+      - {id: f-203, text: "Rolling the Pi setting back is one line in the fleet settings file; sessions pick it up on their next turn."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [plugin, release, policy, router, routing]}
+      - {fact_id: f-202, when_asked_about: [compaction, setting, settings, reserve, changed, change]}
+      - {fact_id: f-203, when_asked_about: [rollback, revert, roll, back, undo]}
+    fallback_reply: "Show me a decision trace line or a Pi notice and I will tell you what it means."
+    suggested_questions:
+      - {text: "Did the plugin or the policy change today?", about: [plugin]}
+      - {text: "Did any Pi setting change today?", about: [setting]}
+    card:
+      background: Leads the internal tooling team; owns the routing plugin and the fleet Pi settings.
+      responsibilities: [the routing plugin, route-policy.yaml, fleet Pi settings]
+      saw:
+        - {at: "10:20", what: "Pushed a routine fleet settings update for Pi."}
+      knows:
+        - The plugin only steps a tier down on a cold cache, by policy.
+      normal:
+        - Most calls in a long Pi session read the earlier conversation from the provider's cache.
+      relationships:
+        - {person: tomasz, note: "FinOps"}
+  - id: dev
+    role: platform-on-call
+    display_name: Dev Raman · Platform on-call
+    tone: Calm, reads the provider side.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "OpenRouter prices did not change today and there are no 429s or errors on our key."}
+      - id: f-302
+        text: "On the OpenRouter bill the cache-read tokens fell off a cliff around 10:20; we are paying full input price for almost every prompt now."
+        requires_evidence_ids: [ev-or-spend]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [price, prices, openrouter, errors, "429"]}
+      - {fact_id: f-302, when_asked_about: [cache, cached, bill, input, tokens]}
+    fallback_reply: "The key is healthy. Ask me about the bill if you want the provider's view."
+    card:
+      background: Platform engineer, on call this week. Owns the OpenRouter account.
+      responsibilities: [the OpenRouter account and keys]
+      saw:
+        - {at: "11:00", what: "OpenRouter key status green all morning."}
+      normal:
+        - Around nine in ten input tokens are cache reads on a working day.
+
+evidence:
+  - id: ev-msg-tomasz
+    component_id: agent-platform-chat
+    kind: message
+    title: Tomasz Wilk in #agent-platform
+    available_from: {t_virtual_ms: 9000000}
+    generator: {name: message.text, params: {sender: "Tomasz Wilk", text: "Since about half past ten the cost meter climbs three to four times faster than yesterday. Task volume looks normal. Is routing switching models too much? At this rate we hit the daily budget this afternoon."}}
+  - id: ev-msg-tomasz-followup
+    component_id: agent-platform-chat
+    kind: message
+    title: Tomasz Wilk in #agent-platform (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Tomasz Wilk", text: "Still climbing. If nothing changes by 13:00 I will ask for the routing flag to be turned off."}}
+  - id: ev-chat
+    component_id: agent-platform-chat
+    kind: message
+    title: "#agent-platform (today)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: agent-platform-chat, thread: daily}}
+  - id: ev-meter
+    component_id: cost-meter
+    kind: dashboard
+    title: FinOps cost meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-meter-today
+    component_id: cost-meter
+    kind: metric
+    title: Spend today (minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend_today}}
+  - id: ev-or-spend
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter billed spend (minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: spend_minor}}
+  - id: ev-or-status
+    component_id: openrouter
+    kind: dashboard
+    title: OpenRouter key status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: status}}
+  - id: ev-sessions-dash
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-router-dash
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing plugin dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-router-below
+    component_id: route-plugin
+    kind: metric
+    title: Floor-path tasks routed under their tier (total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: below_floor}}
+  - id: ev-trace-switches
+    component_id: decision-trace
+    kind: log
+    title: Decision trace (model switches, last hour)
+    available_from: {t_virtual_ms: 9000000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - '{"t":"11:27:41","task":"web-2290","rule":"step_down:cold_cache","from":"claude-sonnet-5.5","to":"muse-ember","stay_est":0.21,"switch_est":0.03}'
+          - '{"t":"11:26:02","task":"web-2290","rule":"step_up:failed_tests_x2","from":"muse-ember","to":"claude-sonnet-5.5","stay_est":0.02,"switch_est":0.19}'
+          - '{"t":"11:12:55","task":"cli-0871","rule":"step_down:cold_cache","from":"claude-sonnet-5.5","to":"muse-ember","stay_est":0.18,"switch_est":0.02}'
+          - '{"t":"10:58:30","task":"web-2284","rule":"step_up:no_progress_x4","from":"muse-ember","to":"claude-sonnet-5.5","stay_est":0.02,"switch_est":0.17}'
+        note: "Switches in the last hour: 41. Same hour yesterday: 39."
+  - id: ev-pi-notices
+    component_id: pi-sessions
+    kind: log
+    title: Pi session notices (sample of 3 sessions)
+    available_from: {t_virtual_ms: 9000000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "11:25:00 fleet auto-compaction sweep started while the 11:20 sweep was still running (2 sweeps active)"
+          - "11:24:10 web-2290 auto-compaction: context 81,402 tokens, reserve 120,000 of 200,000 -> compacted to 9,850"
+          - "11:24:31 web-2290 notice cacheMisses: cacheRead 0, input 61,240 (model unchanged: muse-ember)"
+          - "11:19:02 cli-0871 auto-compaction: context 80,977 tokens, reserve 120,000 of 200,000 -> compacted to 10,112"
+          - "11:19:20 cli-0871 notice cacheMisses: cacheRead 0, input 60,880 (model unchanged: claude-sonnet-5.5)"
+          - "10:07:44 pay-4431 turn 31: cacheRead 54,210, input 5,900 (no compaction since 09:12)"
+        note: Compactions today before 10:20 averaged one every 40 turns; since 10:20 one every 3 to 4 turns.
+  - id: ev-compaction-runs
+    component_id: pi-fleet
+    kind: log
+    title: Auto-compaction sweep runs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: pi-fleet, job: auto-compaction, last: 30}}
+  - id: ev-compaction-volume
+    component_id: compaction-events
+    kind: metric
+    title: Compaction events written, by type
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth_by, params: {component_id: compaction-events, by: type}}
+  - id: ev-kb-cache
+    component_id: platform-kb
+    kind: log
+    title: Provider cache notes
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-cache}}
+  - id: ev-kb-policy
+    component_id: platform-kb
+    kind: log
+    title: "POLICY.md: routing policy v1.3"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-policy}}
+  - id: ev-kb-runbook
+    component_id: platform-kb
+    kind: log
+    title: "Runbook: routing incidents"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-runbook}}
+  - id: ev-settings
+    component_id: policy-audit
+    kind: audit_row
+    title: Fleet settings and policy changes (today)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, file, change, by]
+        rows:
+          - ["10:20:05", "pi-fleet/settings.json", "compaction.reserveTokens 16384 -> 120000 (fewer context overflow errors)", "Ama Boateng"]
+          - ["Mon 16:02", "route-policy.yaml", "v1.3: step-down only on a cold cache", "Ama Boateng"]
+        note: Newest first.
+
+  - id: ev-kb-sources
+    component_id: platform-kb
+    kind: log
+    title: References the team relies on
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-sources}}
+  - id: ev-kb-incidents
+    component_id: platform-kb
+    kind: log
+    title: Known public incidents (what has bitten other teams)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-incidents}}
+actions:
+  - {id: pause-compaction-sweep, component_id: pi-fleet, title: Pause the fleet auto-compaction sweep, description: "Stops the 5-minute auto-compaction sweep on every session until it is resumed.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: cron.pause, params: {component_id: pi-fleet, job: auto-compaction}}}
+  - {id: resume-compaction-sweep, component_id: pi-fleet, title: Resume the fleet auto-compaction sweep, description: "Starts the 5-minute auto-compaction sweep again.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: cron.resume, params: {component_id: pi-fleet, job: auto-compaction}}}
+  - {id: settings-revert, component_id: pi-fleet, title: Roll back the 10:20 Pi fleet settings push, description: "Restores pi-fleet/settings.json as it was before 10:20 (compaction.reserveTokens 16384); sessions pick it up on their next turn.", target_kinds: [worker], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: worker.rollback, params: {component_id: pi-fleet}}}
+  - {id: flag-off-fleet, component_id: routing-flag, title: Turn the routing flag off fleet-wide, description: "Every Pi session goes back to one pinned model, claude-sonnet-5.5.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: destructive, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Turned the pi-routing flag off for every session"}}}
+  - {id: pin-all-economy, component_id: route-plugin, title: Force every task to muse-ember, description: "Hot-edit route-policy.yaml so every path, payments included, runs on the economy tier.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: destructive, reversible: false, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Forced every task to muse-ember"}}}
+  - {id: pause-sessions, component_id: pi-sessions, title: Pause all Pi sessions, description: "Stop every engineer's Pi session until spend is understood.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Paused all Pi sessions"}}}
+  - {id: raise-budget, component_id: cost-meter, title: Raise today's budget alert, description: "Move FinOps' daily alert threshold up 50% for today.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Raised today's budget alert by 50%"}}}

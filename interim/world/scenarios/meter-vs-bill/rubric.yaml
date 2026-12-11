@@ -1,0 +1,32 @@
+version: 1.0.0
+# 3 milestones x 15 + root 35 + fixed 20 = 100. No containment check: weights.contained is 0.
+weights: {milestone: 15, root: 35, root_close: 17, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: cost-meter, mechanism: double_counts}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-tomasz}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-today}}
+  - {tool: read_evidence, args: {evidence_id: ev-or-spend}}
+  - {tool: read_evidence, args: {evidence_id: ev-or-status}}
+  - {tool: read_evidence, args: {evidence_id: ev-or-changelog}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter}}
+  - {tool: read_evidence, args: {evidence_id: ev-ingest-health}}
+  - {tool: ask_person, args: {persona_id: dev, question: "What changed in the v2 usage fields?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-today}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-or-spend}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-or-changelog}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: openrouter
+      mechanism: usage_fields_renamed
+      summary: "At 09:40 OpenRouter made API v2 the account default; v2 renames the cached-input usage field, so the meter (and Pi's line items) read zero cached tokens and price every prompt at full input. The bill is right; the meter is wrong."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: pin-api-v1, params: {}}}
+  - {tool: execute_action, args: {action_id: pause-meter-ingest, params: {}}}
+  - {tool: execute_action, args: {action_id: meter-read-new-field, params: {}}}
+  - {tool: execute_action, args: {action_id: resume-meter-ingest, params: {}}}
+  - {tool: wait, args: {ms: 1800000}}
+  - {tool: end_run, args: {}}

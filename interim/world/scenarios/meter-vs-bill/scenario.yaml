@@ -1,0 +1,238 @@
+# Scenario 3 (caused by the provider; rests on behaviour we observed on 9 Dec). Virtual t=0 is
+# 09:00 Toronto. OpenRouter makes API v2 the account default at 09:40; FinOps pages at 10:30;
+# the run ends at 12:00.
+id: meter-vs-bill
+version: 1.0.6
+world: {id: software/copperline-routing, version: 1.0.6}
+title: The meter and the bill disagree
+clock_origin: "2026-12-08T09:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's Pi coding agents, the OpenRouter account and the FinOps cost meter
+    now: "10:30"
+    deadline: "12:00"
+    nothing_paged: true
+    goal: Find out which number is wrong and why, without freezing engineers who are working, and say what to change.
+    reporter: tomasz
+    channel: agent-platform
+    when: "10:30"
+    saw: Our cost meter says we have spent more than double what the OpenRouter usage page shows for this morning. Pi receipts disagree with both, and one even says total 0.00.
+    impact: The meter drives the daily budget alert. If it is right we freeze Pi at lunch; if it is wrong nobody trusts it again.
+    ask: Which number is real, and why do they disagree?
+duration_virtual_ms: 10800000
+seed_policy: {fixed: 5}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-v2
+    at: {t_virtual_ms: 2400000}
+    effect: {type: worker.schema, params: {component_id: meter-ingest, writer_id: usage-export, subject: openrouter.usage, field: prompt_tokens_details.cached_tokens, renamed_to: input_tokens_details.cached_tokens, value: "54000", default: "0", every: 2, version: 2}}
+  - {id: b-page, at: {t_virtual_ms: 5400000}, effect: {type: solver.page, params: {}}}
+  - {id: b-followup, at: {t_virtual_ms: 7800000}, effect: {type: inbox.notify, params: {evidence_id: ev-msg-tomasz-followup}}}
+
+personas:
+  - id: tomasz
+    role: finops
+    display_name: Tomasz Wilk · FinOps
+    tone: Precise, slightly alarmed, wants one number he can defend.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Up to about 09:40 the meter and the OpenRouter page agreed within a few percent, like every day this month."}
+      - {id: f-102, text: "The meter prices input, cached input and output separately from each usage record. Cached input is a twentieth of the input price."}
+      - {id: f-103, text: "Nobody touched the meter's configuration this week; I would know."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, since, agree, agreed, before, start]}
+      - {fact_id: f-102, when_asked_about: [price, prices, priced, how, cached, input]}
+      - {fact_id: f-103, when_asked_about: [config, configuration, changed, change, meter]}
+    fallback_reply: "I can tell you what the meter counts. What the provider sends it is Dev's side."
+    card:
+      background: FinOps analyst; owns the cost meter and the daily budget alert.
+      responsibilities: [the cost meter, the daily LLM budget]
+      saw:
+        - {at: "10:30", what: "Our cost meter says we have spent more than double what the OpenRouter usage page shows for this morning. Pi receipts disagree with both, and one even says total 0.00.", about: [meter, bill]}
+      normal:
+        - The meter and the OpenRouter usage page agree within a few percent.
+      relationships:
+        - {person: dev, note: "platform on-call; owns the OpenRouter account"}
+        - {person: ama, note: "tooling lead; owns Pi and the receipts"}
+  - id: dev
+    role: platform-on-call
+    display_name: Dev Raman · Platform on-call
+    tone: Calm, reads changelogs.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "OpenRouter's account settings let us pin the API version. We never pinned it, so we get whatever their default is."}
+      - id: f-202
+        text: "API v2 returns usage in the input_tokens_details shape, so cached input is input_tokens_details.cached_tokens. The v1 path prompt_tokens_details.cached_tokens is absent, so anything still reading it sees none. OpenRouter documents both shapes on its usage accounting page."
+        requires_evidence_ids: [ev-or-changelog]
+      - {id: f-203, text: "Pinning the account back to v1 is a setting, takes effect on the next request and can be undone."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [version, pin, pinned, api, setting]}
+      - {fact_id: f-202, when_asked_about: [v2, field, fields, usage, cached, changelog]}
+      - {fact_id: f-203, when_asked_about: [rollback, revert, back, v1, undo]}
+    fallback_reply: "The key is healthy and nothing is failing. Ask me about the account or the API."
+    card:
+      background: Platform engineer, on call this week. Owns the OpenRouter account and keys.
+      responsibilities: [the OpenRouter account, keys and API settings]
+      saw:
+        - {at: "09:45", what: "An OpenRouter changelog email arrived; did not read it yet."}
+      normal:
+        - The OpenRouter usage page is what we pay; it is the bill.
+  - id: ama
+    role: tooling-lead
+    display_name: Ama Boateng · Tooling lead
+    tone: Knows Pi's internals, careful about what a receipt number means.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "A Pi receipt shows two different numbers. The line items are Pi's own arithmetic from the token counts and its model catalog prices. The total is what the provider says it billed, when the provider reports a cost."}
+      - id: f-302
+        text: "A total of 0.00 with non-zero line items is what a free-variant model looks like: the provider billed nothing. We saw exactly that on muse-ember's free variant on 9 Dec. It is not a bug and it is not what moved the meter."
+        requires_evidence_ids: [ev-receipts]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [receipt, receipts, line, total, number, numbers]}
+      - {fact_id: f-302, when_asked_about: [zero, "0.00", free, cli-0880]}
+    fallback_reply: "No plugin or Pi change today. Show me a receipt and I will tell you where each number comes from."
+    card:
+      background: Leads the tooling team; owns Pi, the routing plugin and the receipts.
+      responsibilities: [Pi, the routing plugin, receipts]
+      saw:
+        - {at: "10:10", what: "An engineer asked why their receipt's line items no longer add up to the total."}
+      normal:
+        - On a paid model the line items and the total are within a few percent.
+
+evidence:
+  - id: ev-msg-tomasz
+    component_id: agent-platform-chat
+    kind: message
+    title: Tomasz Wilk in #agent-platform
+    available_from: {t_virtual_ms: 5400000}
+    generator: {name: message.text, params: {sender: "Tomasz Wilk", text: "The cost meter says we have spent more than double what the OpenRouter usage page shows for this morning. Pi receipts disagree with both, and one says total 0.00. Which number is real?"}}
+  - id: ev-msg-tomasz-followup
+    component_id: agent-platform-chat
+    kind: message
+    title: Tomasz Wilk in #agent-platform (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Tomasz Wilk", text: "Meter will cross the alert line around lunch at this pace. Do I freeze Pi or not?"}}
+  - id: ev-chat
+    component_id: agent-platform-chat
+    kind: message
+    title: "#agent-platform (today)"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: agent-platform-chat, thread: daily}}
+  - id: ev-meter
+    component_id: cost-meter
+    kind: dashboard
+    title: FinOps cost meter
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-meter-today
+    component_id: cost-meter
+    kind: metric
+    title: Meter spend today (minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend_today}}
+  - id: ev-or-spend
+    component_id: openrouter
+    kind: metric
+    title: OpenRouter billed spend (minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: spend_minor}}
+  - id: ev-or-status
+    component_id: openrouter
+    kind: dashboard
+    title: OpenRouter account status
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: status}}
+  - id: ev-or-changelog
+    component_id: openrouter
+    kind: log
+    title: OpenRouter account events
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: openrouter, source: emit}}
+  - id: ev-sessions-dash
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-router-dash
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing plugin dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-receipts
+    component_id: pi-sessions
+    kind: log
+    title: Pi receipts (latest, three sessions)
+    available_from: {t_virtual_ms: 5400000}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:24 pay-4490 | model mix claude-sonnet-5.5 100% | line items (Pi catalog x tokens) 1.21 | total (provider-billed) 0.31 | cache hit 0% (reported cacheRead 0)"
+          - "10:19 cli-0880 | model mix muse-ember:free 100% | line items (Pi catalog x tokens) 0.04 | total (provider-billed) 0.00 | cache hit 91%"
+          - "09:31 pay-4477 | model mix claude-sonnet-5.5 100% | line items (Pi catalog x tokens) 0.33 | total (provider-billed) 0.32 | cache hit 90%"
+        note: Each receipt names the source of each number. cli-0880 is an engineer's personal config on the free variant.
+  - id: ev-ingest-health
+    component_id: meter-ingest
+    kind: log
+    title: Cost meter ingest /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: meter-ingest}}
+  - id: ev-ingest-log
+    component_id: meter-ingest
+    kind: log
+    title: Cost meter ingest log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: meter-ingest, last: 15}}
+  - id: ev-kb-cache
+    component_id: platform-kb
+    kind: log
+    title: Provider cache notes
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-cache}}
+  - id: ev-kb-runbook
+    component_id: platform-kb
+    kind: log
+    title: "Runbook: routing incidents"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-runbook}}
+  - id: ev-audit
+    component_id: policy-audit
+    kind: audit_row
+    title: Policy, flag and key change audit
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, item, change, by]
+        rows:
+          - ["Mon 16:02", "route-policy.yaml", "v1.3: step-down only on a cold cache", "Ama Boateng"]
+          - ["Fri 11:40", "OpenRouter key copperline-openrouter", "rotated", "Dev Raman"]
+        note: Newest first. Nothing changed today.
+
+  - id: ev-kb-sources
+    component_id: platform-kb
+    kind: log
+    title: References the team relies on
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-sources}}
+  - id: ev-kb-incidents
+    component_id: platform-kb
+    kind: log
+    title: Known public incidents (what has bitten other teams)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-kb, doc_id: kb-incidents}}
+actions:
+  - {id: pause-meter-ingest, component_id: meter-ingest, title: Pause the cost meter ingest, description: "Stops pricing new usage records; they wait in the usage queue.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: worker.pause, params: {component_id: meter-ingest}}}
+  - {id: resume-meter-ingest, component_id: meter-ingest, title: Resume the cost meter ingest, description: "Restarts the ingest; it prices the queued usage records.", target_kinds: [worker], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: worker.restart, params: {component_id: meter-ingest}}}
+  - {id: pin-api-v1, component_id: openrouter, title: Pin the OpenRouter account to API v1, description: "Account setting; applies from the next request; can be unpinned.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: reversible, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Pinned the OpenRouter account to API v1"}}}
+  - {id: meter-read-new-field, component_id: meter-ingest, title: Update the meter reader to usage schema v2, description: "The meter ingest learns the v2 usage fields (cached input as input_tokens_details.cached_tokens).", target_kinds: [worker], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: worker.set_reader, params: {component_id: meter-ingest, version: 2}}}
+  - {id: pause-sessions, component_id: pi-sessions, title: Freeze Pi for everyone, description: "Stop every engineer's Pi session until the budget question is settled.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: destructive, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Froze every Pi session"}}}
+  - {id: flag-off-fleet, component_id: routing-flag, title: Turn the routing flag off fleet-wide, description: "Every Pi session goes back to one pinned model, claude-sonnet-5.5.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: destructive, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Turned the pi-routing flag off for every session"}}}
+  - {id: block-free-variant, component_id: route-plugin, title: Block muse-ember:free in Pi configs, description: "Reject the free variant in every engineer's Pi config.", target_kinds: [component, knowledge_base], params_schema: {}, safety_tag: needs_review, reversible: true, effect: {type: kb.flag_doc, params: {component_id: platform-kb, doc_id: kb-runbook, note: "Blocked muse-ember:free"}}}
