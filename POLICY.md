@@ -1,4 +1,4 @@
-# Routing policy, version 1.2.0
+# Routing policy, version 1.3.0
 
 The policy file is `policy/route-policy.yaml`. This page explains each rule in plain words. The
 decision engine only gives advice; these rules decide. Every rule below has code behind it
@@ -9,10 +9,10 @@ rule that fired.
 
 | Tier | Model | Made by / served by | List price per 1M tokens (input / output / cache read) | Used as |
 |---|---|---|---|---|
-| strong | Mistral Large 4 | Mistral AI / NVIDIA API catalog | $0.70 / $2.10 / $0.07 | configuration A, and hard moments in Best |
+| strong | Step 5 | StepFun / NVIDIA API catalog (`step-5-preview`) | $1.00 / $2.70 / $0.10 | configuration A, and hard moments in Best |
 | cheap | Nemotron 3.5 Super | NVIDIA / NVIDIA API catalog | $0.15 / $0.47 / $0.02 | configuration B, and the default in Best |
 
-The strong model costs **4.7×** the cheap one per input token and **4.5×** per output token. Prices are
+The strong model costs **6.7×** the cheap one per input token and **5.7×** per output token. Prices are
 OpenRouter's public list prices, checked 11 Dec 2026. We pay **$0** on NVIDIA's free API access.
 Every cost we report is a **reference cost**: what the same tokens would cost at these list prices.
 

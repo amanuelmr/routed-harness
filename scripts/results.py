@@ -40,14 +40,7 @@ def tier_of(route, pol):
 INFRA_ERRORS = {"AgentSetupTimeoutError", "CancelledError", "EnvironmentStartTimeoutError"}
 SKIPPED = []
 # Trials excluded by name, with the reason. Each one was rerun.
-EXCLUDED = {
-    "heldout-best/pyinfra-dev__pyinfra-1679_interf__RehRfqo": "duplicate of a trial already running in heldout-best-extra; stopped by us",
-    "heldout-best/sigma67__ytmusicapi-909_interfac__Cacs6z5": "duplicate of a trial already running in heldout-best-extra; stopped by us",
-    "heldout-a/nesquena__hermes-webui-330_inter__po4L53G": "NVIDIA dropped the connection until Pi's default 3 retries ran out after 34 calls. Rerun with 8 retries (config/settings.json)",
-    "heldout-a/sigma67__ytmusicapi-909_interfac__Kg8AWAH": "NVIDIA dropped the connection on 4 calls in a row; Pi's default 3 retries ran out. Rerun with 8 retries (config/settings.json)",
-    "heldout-a/pyinfra-dev__pyinfra-1679_interf__NkH2D6M": "NVIDIA dropped the connection on 4 calls in a row; Pi's default 3 retries ran out after 5 calls. Rerun with 8 retries (config/settings.json)",
-    "heldout-a/copier-org__copier-2646__hdFbLSj": "NVIDIA dropped the connection until Pi's default 3 retries ran out. Rerun with 8 retries (config/settings.json)",
-}
+EXCLUDED = {}  # trial name -> reason; none needed after the pool change of 11 Dec 19:20 UTC
 
 def newest_trial(config, task, prefix):
     cands = []

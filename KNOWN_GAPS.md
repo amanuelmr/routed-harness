@@ -22,7 +22,7 @@ mistake.
 
 ## Model pool
 
-6a. **One API host.** A and B are made by different companies (Mistral AI and NVIDIA), but both are
+6a. **One API host.** A and B are made by different companies (StepFun and NVIDIA), but both are
    served through NVIDIA's API catalog, with one key. The brief and the tutors ask for two
    providers. We tried two hosts first: Gemini 4 Hydrogen on Google AI Studio's free tier allows 20
    requests a day (one SWE task needs 30–80), and Mistral's own API returned 402 "You need a
@@ -31,8 +31,11 @@ mistake.
    Nemotron and are kept in `jobs/superseded/` (not committed) and `evidence/`.
 6c. **Model pool chosen by test.** GLM-5.3 Flash was the first cheap model; NVIDIA's endpoint dropped
    every connection and timed out on a 34K-token request, so it was replaced the same day. Each
-   candidate had to fix a 3-bug fixture through Pi (`.smoke/fixture`). Mistral Large 4 passed but
-   NVIDIA's endpoint drops about 1 call in 15 and answers in ~60 s, so configuration A is slow.
+   candidate had to fix a 3-bug fixture through Pi (`.smoke/fixture`). Mistral Large 4 passed it but
+   NVIDIA's endpoint then failed almost every call (`evidence/mistral-dropped-connections/`), so the
+   strong model became Step 5 at 19:20 UTC on 11 Dec, and A and Best were rerun in full. B did not change.
+6d. **Step 5's price is for `stepfun/step-5`.** NVIDIA serves `step-5-preview`; we price it at the
+   OpenRouter list price of Step 5. If the preview differs, A's and Best's reference costs move with it.
 6b. **Cache prices are list prices.** NVIDIA's free API reports cached tokens, but whether it would
    bill them at the cache-read price is not something we can observe at $0.
 

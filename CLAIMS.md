@@ -21,8 +21,8 @@ means the code and a unit test show it, but no held-out run exercised it.
 | 14 | The plugin loads in a Harbor run | `plugin_loaded` record at the top of every Best trace in `traces/` | tested |
 | 15 | Keys never enter the repo | `.gitignore` (`sandbox/keys.env`); history scanned for every key value before each push | tested |
 | 16 | $0 actual spend; reference costs use list prices checked 11 Dec 2026 | POLICY.md price table; RESULTS.md header | by record |
-| 17 | A and B differ by at least 3× in price on input and on output | Mistral Large 4 $0.70 / $2.10 vs Nemotron 3.5 Super $0.15 / $0.47 per 1M: 4.7× and 4.5× | by record |
-| 18 | Routing kept runs alive when one endpoint failed | 4 of A's first 5 trials ended on dropped connections (FAILURES F4); no Best trial did | tested |
+| 17 | A and B differ by at least 3× in price on input and on output | Step 5 $1.00 / $2.70 vs Nemotron 3.5 Super $0.15 / $0.47 per 1M: 6.7× and 5.7× | by record |
+| 18 | Routing kept runs alive when one endpoint failed | With Mistral Large 4 as the strong model, every pinned trial ended on dropped connections and no Best trial did (`evidence/mistral-dropped-connections/`) | tested (superseded runs) |
 
 ## What we do not claim
 

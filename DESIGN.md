@@ -1,6 +1,6 @@
 # Design
 
-Pi 1.8.0 extension (`plugin/src`), Harbor 0.28.0 adapter (`harbor_ext/routed_pi.py`). Pool: Mistral Large 4
+Pi 1.8.0 extension (`plugin/src`), Harbor 0.28.0 adapter (`harbor_ext/routed_pi.py`). Pool: Step 5
 (strong) and Nemotron 3.5 Super (cheap), both through NVIDIA's API catalog; prices in `policy/route-policy.yaml`.
 
 ## Where decisions are made
@@ -75,8 +75,8 @@ then it trusts the policy. The trace records `cache_observed_on_route` for each 
 
 - The old model's **prompt cache**: the prefix is paid again at full price.
 - The old model's **thinking blocks**: Pi drops reasoning from a different model when replaying
-  history (`pi-ai`, `isSameProviderAndModel`). Nemotron 3.5 Super reasons; Mistral Large 4 does not, so
-  after a step-up the strong model sees Nemotron's actions but not its reasoning.
+  history (`pi-ai`, `isSameProviderAndModel`). Both models reason, but Pi does not replay one model's reasoning to another, so after a
+  step-up the strong model sees Nemotron's actions but not its reasoning.
 - **Signatures across providers**: when we tried Gemini 4 as the strong model, a switch into Gemini
   failed with a 400, because Gemini requires a thought signature on earlier tool calls and Pi only
   forwards signatures from the same model. The plugin fills them in for Gemini payloads

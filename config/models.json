@@ -84,6 +84,19 @@
             "cacheRead": 0.02,
             "cacheWrite": 0.15
           }
+        },
+        {
+          "id": "stepfun-ai/step-5-preview",
+          "name": "Step 5 (served by NVIDIA)",
+          "reasoning": true,
+          "contextWindow": 262144,
+          "maxTokens": 32768,
+          "cost": {
+            "input": 1.0,
+            "output": 2.7,
+            "cacheRead": 0.1,
+            "cacheWrite": 1.0
+          }
         }
       ]
     },

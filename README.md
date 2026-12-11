@@ -46,7 +46,7 @@ variables. No key is written into this repository; `.gitignore` excludes every k
 
 | Config | What runs |
 |---|---|
-| A | Pi pinned to the strongest model in the pool, Mistral Large 4 (served by NVIDIA), at Pi's default effort |
+| A | Pi pinned to the strongest model in the pool, Step 5 (StepFun, served by NVIDIA), at Pi's default effort |
 | B | Pi pinned to the cheapest model, Nemotron 3.5 Super (NVIDIA) |
 | Best | Pi with the router (`router/auto`) and the `rules` engine |
 
