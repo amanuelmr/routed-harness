@@ -1,0 +1,31 @@
+{
+  "task_id": "olofk__fusesoc-776_interface__RtMoWA2",
+  "mode": "route",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.09961095000000002,
+  "estimated_cost_if_pinned_to_A_usd": 0.2382764,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.8900511039801222,
+  "calls": 43,
+  "switches": 6,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 28,
+      "input": 83444,
+      "cacheRead": 572352,
+      "cacheWrite": 0,
+      "output": 9843,
+      "reference_usd": 0.02858985
+    },
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 15,
+      "input": 29659,
+      "cacheRead": 343232,
+      "cacheWrite": 0,
+      "output": 2607,
+      "reference_usd": 0.07102110000000002
+    }
+  }
+}

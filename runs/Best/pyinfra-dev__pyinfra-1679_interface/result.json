@@ -1,0 +1,140 @@
+{
+    "schema_version": 1,
+    "id": "2b54fba1-559b-49f2-a3b5-58741a1816bb",
+    "task_name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+    "trial_name": "pyinfra-dev__pyinfra-1679_interf__J9KbtWK",
+    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/Best/heldout-best/pyinfra-dev__pyinfra-1679_interf__J9KbtWK",
+    "task_id": {
+        "path": "datasets/swe-rebench-leaderboard/pyinfra-dev__pyinfra-1679_interface"
+    },
+    "source": "swe-rebench-leaderboard",
+    "task_checksum": "2a4a48d37133860ecbd3d6c907d526b0f308b73a72bfee561407ba170ecf6241",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "datasets/swe-rebench-leaderboard/pyinfra-dev__pyinfra-1679_interface",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench-leaderboard"
+        },
+        "trial_name": "pyinfra-dev__pyinfra-1679_interf__J9KbtWK",
+        "trials_dir": "jobs/Best/heldout-best",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": 2.5,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": null,
+            "import_path": "harbor_ext.routed_pi:RoutedPi",
+            "model_name": "router/auto",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "max_turns": 80,
+                "router_mode": "route",
+                "router_engine": "rules"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "4bdb6be6-d4ca-4d57-b8e7-73bf2634823f",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "router/auto",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 1583938,
+        "n_cache_tokens": 1442832,
+        "n_output_tokens": 26458,
+        "cost_usd": 0.22835323,
+        "model_usage": {
+            "router/auto": {
+                "n_input_tokens": 1583938,
+                "n_cache_tokens": 1442832,
+                "n_output_tokens": 26458,
+                "cost_usd": 0.22835323000000005
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T19:31:54.840054Z",
+    "finished_at": "2026-12-11T19:51:49.823439Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T19:31:54.841815Z",
+        "finished_at": "2026-12-11T19:32:00.444363Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T19:32:00.444446Z",
+        "finished_at": "2026-12-11T19:33:42.542256Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T19:33:42.544298Z",
+        "finished_at": "2026-12-11T19:50:37.788703Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T19:50:41.609693Z",
+        "finished_at": "2026-12-11T19:51:03.456426Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

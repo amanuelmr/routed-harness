@@ -1,0 +1,140 @@
+{
+    "schema_version": 1,
+    "id": "397c1019-bcc4-4701-9da0-1f64f1230e0d",
+    "task_name": "swe-rebench/copier-org__copier-2646",
+    "trial_name": "copier-org__copier-2646__Xv7b5KW",
+    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/Best/heldout-best-rerun/copier-org__copier-2646__Xv7b5KW",
+    "task_id": {
+        "path": "datasets/swe-rebench-leaderboard/copier-org__copier-2646"
+    },
+    "source": "swe-rebench-leaderboard",
+    "task_checksum": "4bee14f80da5327e02eb8c2d20117510127b29725a52c2972518605e9b3b0cdb",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "datasets/swe-rebench-leaderboard/copier-org__copier-2646",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench-leaderboard"
+        },
+        "trial_name": "copier-org__copier-2646__Xv7b5KW",
+        "trials_dir": "jobs/Best/heldout-best-rerun",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": 2.5,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": null,
+            "import_path": "harbor_ext.routed_pi:RoutedPi",
+            "model_name": "router/auto",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0",
+                "max_turns": 80,
+                "router_mode": "route",
+                "router_engine": "rules"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "8bb69cf7-e920-4ed4-945b-0764615b0fe4",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "router/auto",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 3508197,
+        "n_cache_tokens": 3270752,
+        "n_output_tokens": 18334,
+        "cost_usd": 0.37077532,
+        "model_usage": {
+            "router/auto": {
+                "n_input_tokens": 3508197,
+                "n_cache_tokens": 3270752,
+                "n_output_tokens": 18334,
+                "cost_usd": 0.37077532
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T21:19:59.332822Z",
+    "finished_at": "2026-12-11T21:46:27.898859Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T21:19:59.460270Z",
+        "finished_at": "2026-12-11T21:20:03.859729Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T21:20:03.859791Z",
+        "finished_at": "2026-12-11T21:24:03.023675Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T21:24:03.024135Z",
+        "finished_at": "2026-12-11T21:45:50.213152Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T21:45:50.587181Z",
+        "finished_at": "2026-12-11T21:46:16.799770Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

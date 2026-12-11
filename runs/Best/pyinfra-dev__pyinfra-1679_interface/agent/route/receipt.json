@@ -1,0 +1,31 @@
+{
+  "task_id": "pyinfra-dev__pyinfra-1679_interf__J9KbtWK",
+  "mode": "route",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.22835323000000002,
+  "estimated_cost_if_pinned_to_A_usd": 0.35682579999999997,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.9109144423582236,
+  "calls": 48,
+  "switches": 5,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 20,
+      "input": 84294,
+      "cacheRead": 463952,
+      "cacheWrite": 0,
+      "output": 8837,
+      "reference_usd": 0.026076529999999997
+    },
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 28,
+      "input": 56812,
+      "cacheRead": 978880,
+      "cacheWrite": 0,
+      "output": 17621,
+      "reference_usd": 0.20227670000000003
+    }
+  }
+}

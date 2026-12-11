@@ -1,0 +1,23 @@
+{
+  "task_id": "sigma67__ytmusicapi-909_interfac__jzDyJRJ",
+  "mode": "observe",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.6609083000000002,
+  "estimated_cost_if_pinned_to_A_usd": 0.6609083000000002,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.9811225420707659,
+  "calls": 81,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 81,
+      "input": 86080,
+      "cacheRead": 4473856,
+      "cacheWrite": 0,
+      "output": 47201,
+      "reference_usd": 0.6609083000000002
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "task_id": "pyinfra-dev__pyinfra-1679_interf__VBrfv4E",
+  "mode": "observe",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.1001357,
+  "estimated_cost_if_pinned_to_A_usd": 0.1001357,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.945133467452848,
+  "calls": 36,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 36,
+      "input": 27627,
+      "cacheRead": 475904,
+      "cacheWrite": 0,
+      "output": 9229,
+      "reference_usd": 0.1001357
+    }
+  }
+}

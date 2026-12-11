@@ -1,0 +1,23 @@
+{
+  "task_id": "nesquena__hermes-webui-330_inter__Bwcp2V8",
+  "mode": "observe",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.8980859000000002,
+  "estimated_cost_if_pinned_to_A_usd": 0.8980859000000002,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.9776465384018798,
+  "calls": 81,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 81,
+      "input": 136185,
+      "cacheRead": 5956160,
+      "cacheWrite": 0,
+      "output": 61587,
+      "reference_usd": 0.8980859000000002
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "task_id": "sigma67__ytmusicapi-909_interfac__vhsjoRw",
+  "mode": "observe",
+  "engine": "rules",
+  "policy_version": "1.2.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.03888936999999999,
+  "estimated_cost_if_pinned_to_A_usd": 0.1597071,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.9042092860792226,
+  "calls": 31,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 31,
+      "input": 91870,
+      "cacheRead": 867200,
+      "cacheWrite": 0,
+      "output": 16521,
+      "reference_usd": 0.03888936999999999
+    }
+  }
+}

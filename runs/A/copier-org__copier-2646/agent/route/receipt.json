@@ -1,0 +1,23 @@
+{
+  "task_id": "copier-org__copier-2646__q5Dpnxr",
+  "mode": "observe",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.17027699999999996,
+  "estimated_cost_if_pinned_to_A_usd": 0.17027699999999996,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.9629994463852777,
+  "calls": 49,
+  "switches": 0,
+  "model_mix": {
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 49,
+      "input": 38764,
+      "cacheRead": 1008896,
+      "cacheWrite": 0,
+      "output": 11342,
+      "reference_usd": 0.17027699999999996
+    }
+  }
+}

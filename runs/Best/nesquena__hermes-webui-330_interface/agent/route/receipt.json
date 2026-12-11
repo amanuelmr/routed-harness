@@ -1,0 +1,31 @@
+{
+  "task_id": "nesquena__hermes-webui-330_inter__mjejpaQ",
+  "mode": "route",
+  "engine": "rules",
+  "policy_version": "1.3.0",
+  "actual_spend_usd": 0,
+  "reference_cost_usd": 0.23424599999999998,
+  "estimated_cost_if_pinned_to_A_usd": 0.615868,
+  "pinned_estimate_is_estimate": true,
+  "cache_hit_rate": 0.9300628602498265,
+  "calls": 45,
+  "switches": 4,
+  "model_mix": {
+    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
+      "calls": 32,
+      "input": 130426,
+      "cacheRead": 2059600,
+      "cacheWrite": 0,
+      "output": 47530,
+      "reference_usd": 0.08309499999999997
+    },
+    "nvidia/stepfun-ai/step-5-preview": {
+      "calls": 13,
+      "input": 66245,
+      "cacheRead": 555840,
+      "cacheWrite": 0,
+      "output": 10860,
+      "reference_usd": 0.151151
+    }
+  }
+}
