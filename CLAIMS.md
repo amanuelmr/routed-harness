@@ -27,5 +27,5 @@ means the code and a unit test show it, but no held-out run exercised it.
 ## What we do not claim
 
 - That Best is better than A or B at passing tasks. Five tasks, one run each: a one-task difference is noise.
-- That the score engine is learned. Its weights are hand-set (KNOWN_GAPS 6).
-- That A and B come from two providers. They come from two model makers through one host (KNOWN_GAPS 6a).
+- That the score engine is learned. Its weights are hand-set (KNOWN_GAPS 12).
+- That A and B come from two providers. They come from two model makers through one host (KNOWN_GAPS 8).
