@@ -16,7 +16,7 @@ means the code and a unit test show it, but no held-out run exercised it.
 | 9 | Floors cannot be lowered, not even by a retry | `decide` floor rule; retry branch of `route()`; `core.test.ts` "floor cannot be lowered" | by code (no held-out task touches a floor path) |
 | 10 | 413 / 429 / 503 are handled: the route rests, then the next route, then the other model | retry branch of `route()`; `retry-other-other-provider` records in Best traces | tested (dropped connections; 429 on Gemini in a tuning run) |
 | 11 | `/route` command, receipt, one-command off switch | `evidence/off-switch/`; `receipt.md` in each `runs/Best/<task>/route/` | tested |
-| 12 | Decisions are replayable | `node scripts/replay.ts traces/*.jsonl` re-runs `decide` on recorded inputs and state; 0 of 13 changed in `evidence/subtask-delegate/` | tested |
+| 12 | Decisions are replayable | `node scripts/replay.ts traces/*.jsonl` re-runs `decide` on recorded inputs and state: 0 of 222 held-out Best decisions change under the recorded policy; under the `score` engine 53 of 222 would change, so the same traces test another policy | tested |
 | 13 | A model change applies at the next call | `evidence/switch-next-call/` | tested |
 | 14 | The plugin loads in a Harbor run | `plugin_loaded` record at the top of every Best trace in `traces/` | tested |
 | 15 | Keys never enter the repo | `.gitignore` (`sandbox/keys.env`); history scanned for every key value before each push | tested |
