@@ -1,0 +1,34 @@
+# Failures
+
+Part 1 checks the three predictions we froze at the interim (PREDICTIONS.md, unchanged) against the
+final week's logs. Part 2 lists what went wrong that we did not predict. Numbers come from the
+held-out traces (`traces/`, `runs/`) unless a file is named.
+
+## Part 1: the predictions, checked
+
+The predictions were written for a pool of Claude Sonnet 5.5 and Muse Ember on OpenRouter. That pool
+was replaced (see Part 2, F1–F3), so each check says whether the mechanism still applied.
+
+| # | Scenario | We said | What happened | Outcome |
+|---|---|---|---|---|
+| 1 | `payments-cheap-tier`: sensitive work on the cheap tier, via a retry that skips the floor | 0.25 | Did not happen. No held-out task touches a floor path (0 floor decisions in the traces). The floor is applied on every request reason, retries included: the retry branch of `route()` will not move to the cheap tier when a floor is set, and `core.test.ts` ("floor cannot be lowered") covers step-down. A tuning smoke (`payments/` file) went to the strong model. | 0 |
+| 2 | `spend-without-switches`: compaction re-reads history uncached, and cost jumps without a switch | 0.45 | Did not happen. 0 compactions in every configuration. The new pool has 262K-token windows and our tasks stayed far below them, so Pi never compacted. The plugin still records a `compaction` event and treats it as a cache reset (`estimateSwitch`, `compactedSinceLastCall`). | 0 |
+| 3 | `meter-vs-bill`: the meter and the bill disagree | 0.80 | Happened, and labelled. Pi's own cost meter (`pi_reported_cost_usd`) reads the prices in our `config/models.json`, so for Best it totals the same as our reference cost (**$0.31**). The bill is **$0**: NVIDIA's free endpoints charge nothing. Every receipt and RESULTS.md says which number it is: "Actual spend $0", "reference cost at list prices", "estimate if pinned to A". | 1 |
+
+**Brier score:** ((0.25 − 0)² + (0.45 − 0)² + (0.80 − 1)²) / 3 = **0.10**. Lower is better; 0.25 is what
+always saying 0.5 would score. The miss that cost most was prediction 2: compaction depended on the
+small context window of the model we planned for, and the pool change removed it.
+
+## Part 2: failures we did not predict
+
+| # | Failure | First sign | Cause | What we did |
+|---|---|---|---|---|
+| F1 | The strong model could not do a single task | 429 on call 17 of a tuning run: "limit: 20 ... requests per day" | Gemini 4 Hydrogen's free tier allows 20 requests a day per project; one SWE task needs 30–80 | Replaced the pool. AI Studio's rate-limit page (read 11 Dec) is quoted in POLICY.md |
+| F2 | A switch into Gemini broke the session | 400 "Function call is missing a thought_signature" on the first call after a step-up | Gemini requires a signature on earlier tool calls; Pi forwards signatures only from the same provider and model | Placeholder signature for Gemini payloads only, logged as `request_patch` (`evidence/gemini-thought-signature/`) |
+| F3 | The first cheap model never answered | "other side closed" on every call; a 34K-token request timed out at 60 s | GLM-5.3 Flash on NVIDIA's free endpoint | Each candidate now has to fix a 3-bug fixture through Pi before use; Nemotron 3.5 Super passed |
+| F4 | Pinned runs ended early | 4 of A's 5 first trials ended with `finalError: Connection error ... other side closed` | NVIDIA's Mistral Large 4 endpoint drops connections; Pi's default 3 retries ran out | Same retry budget (8) for all configurations (`config/settings.json`); trials rerun and listed in RESULTS.md. B and Best never ended this way: Best falls back to the other model on a dropped call |
+| F5 | Step-up and fallback ping-pong | `max-switches` fired 62 times in Best traces | When Mistral drops a call, the retry rule falls back to Nemotron; trouble signals are still on, so the next call steps up again; each bounce uses the switch budget (6) | Documented (KNOWN_GAPS 15). The cap held, so cost stayed bounded |
+| F6 | The router stepped up during normal exploration | Step-up at call 5 of a tuning run, before any edit | "4 turns without progress" counts reading code as no progress | Threshold raised to 8, tuning task only |
+| F7 | Only 1 of 5 held-out tasks ran | One trial per job | Harbor keeps one `-p` path when several are given | `run_config.sh` passes the dataset folder with one `-i` filter per id |
+| F8 | Pi never started in one trial | `AgentSetupTimeoutError` | Pi's install through nvm in the task container is slow | Setup time limit ×3; trial rerun |
+| F9 | The switch estimate runs low | `estimate_check` in the traces | New tokens are estimated as characters ÷ 4 | Median estimate/actual = 0.83 (p10 0.56, p90 0.99). A switch looks ~17% cheaper than it is; the 5-call payback rule absorbs it, but it is a known bias |
