@@ -13,12 +13,14 @@ Configurations (see README):
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import uuid
 from pathlib import Path, PurePosixPath
 from typing import override
 
+import yaml
 from pydantic import Field
 
 from harbor.agents.installed.base import with_prompt_template
@@ -69,7 +71,8 @@ class RoutedPi(Pi):
         await self.exec_as_agent(environment, command=f"mkdir -p {REMOTE_PLUGIN}/src {REMOTE_PLUGIN}/policy && chmod 700 {REMOTE}")
         for f in ("core.ts", "index.ts"):
             await self._upload(environment, REPO / "plugin" / "src" / f, REMOTE_PLUGIN / "src" / f)
-        await self._upload(environment, REPO / "policy" / "route-policy.yaml", REMOTE_PLUGIN / "policy" / "route-policy.yaml")
+        policy_json = json.dumps(yaml.safe_load((REPO / "policy" / "route-policy.yaml").read_text()), indent=1)
+        await self._upload_config_text(environment, content=policy_json, remote_path=(REMOTE_PLUGIN / "policy" / "route-policy.json").as_posix(), filename="route-policy.json")
         await self._upload(environment, REPO / "config" / "models.json", REMOTE / "models.json")
 
         extension_paths = [(REMOTE_PLUGIN / "src" / "index.ts").as_posix()]
@@ -82,7 +85,7 @@ class RoutedPi(Pi):
         env: dict[str, str] = {k: v for k in KEY_NAMES if (v := os.environ.get(k))}
         env.update({
             "PI_CODING_AGENT_DIR": REMOTE.as_posix(),
-            "ROUTER_POLICY": (REMOTE_PLUGIN / "policy" / "route-policy.yaml").as_posix(),
+            "ROUTER_POLICY": (REMOTE_PLUGIN / "policy" / "route-policy.json").as_posix(),
             "ROUTER_TRACE_DIR": str(trace_dir),
             "ROUTER_TASK_ID": trial,
             "ROUTER_MODE": self.options.router_mode,

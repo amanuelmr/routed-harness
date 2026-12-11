@@ -1,0 +1,5 @@
+{"at":"assistant","model":"nvidia/nvidia/nemotron-3-ultra-550b-a55b","ts":1796997662826}
+{"at":"turn_end","turnIndex":0,"setModel":true,"ts":1796997665053}
+{"at":"assistant","model":"nvidia/nvidia/nemotron-3.5-lightning-30b-a3b","ts":1796997665056}
+{"at":"assistant","model":"nvidia/nvidia/nemotron-3.5-lightning-30b-a3b","ts":1796997666172}
+{"at":"assistant","model":"nvidia/nvidia/nemotron-3.5-lightning-30b-a3b","ts":1796997667426}

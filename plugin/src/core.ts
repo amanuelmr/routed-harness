@@ -21,7 +21,7 @@ export interface Policy {
   max_switches_per_task: number;
   step_up: { failed_commands_in_a_row: number; failing_tests_after_edit: number; same_file_edits: number; turns_without_progress: number; try_effort_first: boolean };
   step_down: { calm_turns: number; only_when_switch_pays: boolean; payback_calls: number };
-  no_switch: { min_turns_between_switches: number; keep_model_on_tool_followups_when_warm: boolean; cold_cache_is_free_moment: boolean };
+  no_switch: { min_turns_between_switches: number; cold_cache_is_free_moment: boolean };
   subtasks: { enabled: boolean; default_tier: Tier; max_spec_chars: number };
 }
 

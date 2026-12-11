@@ -1,0 +1,73 @@
+# Routing policy, version 1.0.0
+
+The policy file is `policy/route-policy.yaml`. This page explains each rule in plain words. The
+decision engine only gives advice; these rules decide. Every rule below has code behind it
+(`plugin/src/core.ts`, function `decide`, unless noted), and every decision in `traces/` names the
+rule that fired.
+
+## Models we may use
+
+| Tier | Model | Served by | List price per 1M tokens (input / output / cache read) | Used as |
+|---|---|---|---|---|
+| strong | Gemini 4 Hydrogen | Google (AI Studio API) | $1.50 / $7.50 / $0.075 | configuration A, and hard moments in Best |
+| cheap | Nemotron 3 Ultra | NVIDIA (API catalog), backup route OpenRouter `:free` | $0.30 / $1.20 / $0.06 | configuration B, and the default in Best |
+
+The strong model costs **5×** the cheap one per input token and **6.25×** per output token. Prices
+were checked on 11 Dec 2026 from OpenRouter's public model list. We pay **$0** on free tiers. Every
+cost we report is a **reference cost**: what the same tokens would cost at these list prices.
+
+Each model has more than one **route** (an API key or provider). On a 429 (rate limit), a 503
+(provider busy) or a 413 (request too large), the router rests that route and uses the next one. If
+every route of a model fails, it moves to the other model, unless a floor forbids it
+(`plugin/src/index.ts`, retry branch of `route()`).
+
+## The rules, in the order they are checked
+
+1. **Routing off.** If `enabled: false`, `ROUTER_OFF=1` is set, or someone typed `/route off`, every
+   call goes to the pinned model (configuration A's model). Rule name: `routing-off`.
+2. **Floors.** Work on sensitive code (`payments/`, `auth/`, `billing/`, `security/`) always uses the
+   strong model. This applies whether the path appears in the task or in a file the agent reads or
+   edits. The engine cannot lower a floor, and text in the task can only *raise* one: naming a
+   payments file sends work up, and no sentence can send it down. Rule name: `floor`.
+3. **Step up when the run is in trouble.** Any one of these is a trouble signal:
+   - 2 failing shell commands in a row
+   - tests still failing after an edit
+   - the same file edited 3 or more times within 8 turns
+   - 8 turns with no successful edit and no passing test (exploring code at the start is normal)
+
+   The first response is to **raise reasoning effort on the same model** (`step-up-effort`), because
+   that keeps the prompt cache. If trouble continues at high effort, the router **switches to the
+   strong model** (`step-up`). A step-up for trouble is allowed even when the cache is warm, because
+   a failed task costs more than one cache rebuild.
+4. **Cost ceiling.** Once a task's reference cost passes **$1.00**, a step-up only raises effort and
+   does not switch to the strong model (`cost-ceiling`). Floors still apply.
+5. **Switch limit.** At most **6** switches per task. After that, a step-up only raises effort
+   (`max-switches`).
+6. **Step down when things are calm.** After **3 calm turns** on the strong model, the router moves
+   back to the cheap model (`step-down`), but only if the move pays:
+   - Right after a compaction, or after an idle gap longer than the cache lifetime, the cache is cold
+     and switching costs nothing extra. This is a free moment.
+   - Otherwise, the cheaper model has to pay back the cache rebuild within **5 calls**. If not, the
+     router stays (`no-switch-warm-cache`).
+7. **No flip-flopping.** Do not step down within **2 turns** of the last switch (`no-switch-recent`),
+   and not before 3 calm turns (`no-switch-calm`).
+8. **Effort back down.** On the same model, effort returns to medium after 3 calm turns
+   (`effort-down`).
+9. **Otherwise stay** (`stay`).
+
+## Other rules
+
+- **Latency target, 60 s.** If a route takes longer than 60 seconds on one call, the router rests it
+  for 2 minutes and uses the next route of the same model (`plugin/src/index.ts`, `latency_rule` in
+  the trace).
+- **Sub-tasks** (the `delegate` tool) start on the **cheap** model in a fresh context with a written
+  spec. They go to the **strong** model when the spec names a floor path or the sub-task is
+  `implement` (`plugin/src/index.ts`, `delegate`).
+- **Calls outside the agent loop**, such as Pi's compaction summaries, go to the cheap model
+  (`direct-call`).
+
+## How to change this policy
+
+Edit a number in `policy/route-policy.yaml` and bump `version`. Then replay the old traces against
+the new policy: `node scripts/replay.ts traces/*.jsonl` shows every decision that would change. A
+change is kept only if the held-out evidence says the new version is better.

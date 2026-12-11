@@ -8,7 +8,6 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import YAML from "yaml";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
@@ -25,7 +24,12 @@ const MODE = process.env.ROUTER_MODE ?? "route"; // "route" = router/auto; "obse
 const IS_CHILD = process.env.ROUTER_CHILD === "1";
 
 function loadPolicy(): Policy {
-  const p = YAML.parse(fs.readFileSync(POLICY_PATH, "utf8")) as Policy;
+  // The repo keeps the readable YAML; runs load the JSON copy made from it (scripts/policy_json.py),
+  // because Pi installs outside Docker images cannot always resolve the yaml package.
+  const raw = fs.readFileSync(POLICY_PATH, "utf8");
+  let p: Policy;
+  if (POLICY_PATH.endsWith(".json")) p = JSON.parse(raw);
+  else { const req = (globalThis as any).require ?? eval("require"); p = req("yaml").parse(raw); }
   if (process.env.ROUTER_OFF === "1") p.enabled = false;
   return p;
 }
@@ -176,6 +180,13 @@ export default function routedHarness(pi: ExtensionAPI) {
           return { model: pick.model, thinkingLevel: state.effort, state: tier !== state.tier ? { ...state, tier, switches: state.switches + 1, lastSwitchTurn: f.turns } : undefined };
         }
 
+        // Latency target: a route that answered slower than the target is rested, so the next route of the same model is tried.
+        let latencyNote: string | null = null;
+        if (lastRoute && lastLatencyMs > policy.latency_target_ms && policy.models[state.tier].routes.length > 1) {
+          routeCooldown.set(lastRoute, now + 120_000);
+          latencyNote = `latency-target: last call on ${lastRoute} took ${lastLatencyMs} ms (target ${policy.latency_target_ms} ms); resting that route for 2 minutes`;
+          lastLatencyMs = 0;
+        }
         const advice = engine.suggest(f, { tier: state.tier, effort: state.effort }, policy);
         const d = decide(policy, state, f, advice, request.reason);
         const ns = nextState(state, d, f, troubled(f, policy));
@@ -188,7 +199,8 @@ export default function routedHarness(pi: ExtensionAPI) {
         trace({
           type: "decision", decision_id: id, level: "call", request_reason: request.reason, turn: f.turns,
           engine: { name: engine.name, uses_llm: engine.usesLLM, inputs: f, output: advice },
-          policy: { version: policy.version, rule: d.rule, explanation: d.explanation, floor_paths: d.floor },
+          policy: { version: policy.version, rule: d.rule, explanation: d.explanation, floor_paths: d.floor, latency_rule: latencyNote },
+          state, // router state before this decision, so scripts/replay.ts can re-run it under another policy
           from: { tier: state.tier, effort: state.effort, model: prev },
           to: { tier: d.tier, effort: d.effort, route: pick.route },
           switched: d.switched || (prev !== null && prev !== pick.route),
@@ -200,6 +212,30 @@ export default function routedHarness(pi: ExtensionAPI) {
         const changed = JSON.stringify(ns) !== JSON.stringify(state);
         return { model: pick.model, thinkingLevel: d.effort, state: changed ? ns : undefined };
       },
+    });
+  }
+
+  // The one place we touch a request: Gemini 4 rejects tool calls in history that carry no thought
+  // signature (400), and Pi forwards signatures only from the same provider+model. After a switch to
+  // Gemini, fill the missing ones with the placeholder Gemini accepts. Nothing else is changed.
+  // Evidence: evidence/gemini-thought-signature/README.md
+  if (MODE === "route") {
+    pi.on("before_provider_request", (event: any) => {
+      const p = event.payload;
+      if (!p || !Array.isArray(p.contents)) return undefined;
+      let patched = 0;
+      const contents = p.contents.map((c: any) => {
+        if (c?.role !== "model" || !Array.isArray(c.parts)) return c;
+        let changed = false;
+        const parts = c.parts.map((part: any) => {
+          if (part?.functionCall && !part.thoughtSignature) { patched++; changed = true; return { ...part, thoughtSignature: "skip_thought_signature_validator" }; }
+          return part;
+        });
+        return changed ? { ...c, parts } : c;
+      });
+      if (!patched) return undefined;
+      trace({ type: "request_patch", decision_id: pending?.id ?? null, patched_function_calls: patched, why: "Gemini requires a thought signature on earlier tool calls; these came from another model or provider id." });
+      return { ...p, contents };
     });
   }
 
