@@ -107,3 +107,16 @@ chosen with the model the provider reports.
 route (second key or provider). 503 → the same, rested for 20 s. 413 → the next provider. Only when every
 route of a tier fails does it change tier, never below a floor. Keys come from the host environment
 into the task container. `config/models.json` references them as `$VAR`. No key file is committed.
+Dropped connections (NVIDIA's "other side closed") count as `other`: the route is not rested, but a
+tier with one route has nothing else to try, so the retry goes to the other model. Pi itself retries
+8 times with a 5 s base backoff in every configuration (`config/settings.json`).
+
+## Logs, replay and tests
+
+Every LLM call writes two JSONL records to `decisions.jsonl`: a `decision` before the call (engine
+inputs and output, the rule that fired, router state, the switch estimate) and a `usage` after it
+(provider-reported input, cache read and write, output, latency, reference cost, estimate check).
+`scripts/replay.ts` re-runs `decide()` on the recorded inputs and state, under the current or
+another policy, and prints the decisions that change. Tests: 9 unit tests (`plugin/test`); a 3-bug
+fixture each model had to fix through Pi before joining the pool; the five held-out SWE-rebench
+tasks through Harbor in all three configurations.
