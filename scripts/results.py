@@ -40,7 +40,13 @@ def tier_of(route, pol):
 INFRA_ERRORS = {"AgentSetupTimeoutError", "CancelledError", "EnvironmentStartTimeoutError"}
 SKIPPED = []
 # Trials excluded by name, with the reason. Each one was rerun.
-EXCLUDED = {}  # trial name -> reason; none needed after the pool change of 11 Dec 19:20 UTC
+EXCLUDED = {
+    'heldout-a/copier-org__copier-2646__ivA7CnQ': "Pi killed by the Docker VM's out-of-memory killer (6 task containers on 11.7 GB); rerun with fewer at once",
+    'heldout-a/nesquena__hermes-webui-330_inter__jmeVQaL': "Pi killed by the Docker VM's out-of-memory killer (6 task containers on 11.7 GB); rerun with fewer at once",
+    'heldout-a/pyinfra-dev__pyinfra-1679_interf__rUshM6A': "Pi killed by the Docker VM's out-of-memory killer (6 task containers on 11.7 GB); rerun with fewer at once",
+    'heldout-a/sigma67__ytmusicapi-909_interfac__rFMhZtM': "Pi's installer download failed before the model started; rerun",
+    'heldout-best/copier-org__copier-2646__HRaAoKm': "Pi killed by the Docker VM's out-of-memory killer (6 task containers on 11.7 GB); rerun with fewer at once",
+}
 
 def newest_trial(config, task, prefix):
     cands = []
