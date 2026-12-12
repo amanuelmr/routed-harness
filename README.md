@@ -56,6 +56,7 @@ usage and latency, so all three configurations are measured the same way. Then b
 ```bash
 .venv/bin/python scripts/results.py --job-prefix heldout   # writes RESULTS.md, runs/, traces/
 node scripts/replay.ts traces/*.jsonl                       # replay decisions under the current policy
+python3 scripts/explain.py --random 5 traces/*.jsonl        # explain decisions: model, rule, stay vs switch, reported usage
 cd plugin && npm test                                       # unit tests for engines, policy and estimator
 ```
 
@@ -89,7 +90,7 @@ policy/                 route-policy.yaml (readable rules, versioned)
 config/models.json      provider routes for Pi (NVIDIA catalog; Google kept for the Gemini evidence); keys by $VAR only
 config/settings.json    Pi retry budget, the same for every configuration
 harbor_ext/routed_pi.py Harbor agent adapter
-scripts/                run_config.sh, results.py, replay.ts
+scripts/                run_config.sh, results.py, replay.ts, explain.py
 runs/ traces/           Harbor output per config and task; one JSONL record per routing decision
 evidence/               tests behind claims (e.g. a model change applies at the next call)
 interim/                the interim Sim Hours world and scenarios
