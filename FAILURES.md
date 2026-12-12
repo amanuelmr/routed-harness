@@ -24,7 +24,7 @@ small context window of the model we planned for, and the pool change removed it
 | # | Failure | First sign | Cause | What we did |
 |---|---|---|---|---|
 | F1 | The strong model could not do a single task | 429 on call 17 of a tuning run: "limit: 20 ... requests per day" | Gemini 4 Hydrogen's free tier allows 20 requests a day per project; one SWE task needs 30–80 | Replaced the pool. AI Studio's rate-limit page (read 11 Dec) is quoted in POLICY.md |
-| F2 | A switch into Gemini broke the session | 400 "Function call is missing a thought_signature" on the first call after a step-up | Gemini requires a signature on earlier tool calls; Pi forwards signatures only from the same provider and model | Placeholder signature for Gemini payloads only, logged as `request_patch` (`evidence/gemini-thought-signature/`) |
+| F2 | A switch into Gemini broke the session | 400 "Function call is missing a thought_signature" on the first call after a step-up | Gemini requires a signature on earlier tool calls; Pi forwards signatures only from the same provider and model | First patched the request with a placeholder signature; removed on 12 Dec because it rewrote the main session. Now the policy refuses a model that needs its own signatures as a switch target (`checkPolicy`, `evidence/gemini-thought-signature/`) |
 | F3 | The first cheap model never answered | "other side closed" on every call; a 34K-token request timed out at 60 s | GLM-5.3 Flash on NVIDIA's free endpoint | Each candidate now has to fix a 3-bug fixture through Pi before use; Nemotron 3.5 Super passed |
 | F4 | Every pinned run of the strong model ended early | 9 of 9 A trials ended with `finalError: Connection error ... other side closed`, with 3 and then 8 retries | NVIDIA's Mistral Large 4 endpoint failed; at 19:16 UTC a two-word request took 41 s or timed out | Strong model replaced by Step 5 and A and Best rerun. Best's Mistral-era trials all finished, because on a dropped call the router fell back to the other model (`evidence/mistral-dropped-connections/`) |
 | F5 | Step-up and fallback ping-pong | `max-switches` fired 62 times in the Best traces of the Mistral-era runs (superseded); 5 times in the final runs | When Mistral drops a call, the retry rule falls back to Nemotron; trouble signals are still on, so the next call steps up again; each bounce uses the switch budget (6) | Documented (KNOWN_GAPS 20). The cap held, so cost stayed bounded |
@@ -38,13 +38,33 @@ small context window of the model we planned for, and the pool change removed it
 | F13 | One held-out task cannot be passed | The official fix scores 0 on `sigma67__ytmusicapi-909` (Harbor oracle) | Three graded tests call the live YouTube Music API, whose answer no longer parses | Reported as a fail for A, B and Best; `evidence/oracle-heldout/`, KNOWN_GAPS 22 |
 | F14 | Three Best calls aborted | "This operation was aborted" in 3 usage records | Pi aborted the request on its timeout; Pi's retry took it again | No task ended early because of it |
 
-### Part 2 matched to the interim scenarios
+### Part 2: each failure, its prediction, and why we did not predict it
 
-| Failure | Scenario it matches | Note |
+Our four interim scenarios were about the router's own mechanisms (floors, compaction, cost
+provenance, shared key limits). Every failure below is matched to one where it fits; where none
+fits, the last column gives the mechanism and why we did not see it coming.
+
+| Failure | Matching scenario | Why it was not predicted |
 |---|---|---|
-| F12 (OpenRouter 429s) | `keys-share-one-limit` ("Three keys, still rate limited") | The same mechanism: OpenRouter's 20 requests a minute per free model. The scenario has no probability in PREDICTIONS.md (KNOWN_GAPS 21), so it is not in the Brier score; it happened (12 of 261 B calls) |
-| F1 (Gemini 20 requests a day) | `keys-share-one-limit`, in part | A free-tier request cap, but per day and on another provider; it ended the pool, not a run |
-| F2, F5 | none | Switch side effects the scenarios did not cover |
-| F3, F4, F14 | none | Provider endpoint failures |
-| F6, F9 | none | Our own thresholds and estimator |
-| F7, F8, F10, F11, F13 | none | Harness, infrastructure and task problems, not the plugin |
+| F1 Gemini 20 requests a day | `keys-share-one-limit`, in part | That scenario is about a per-minute limit shared by keys; we had not read the free tier's *daily* cap, which ended the pool before any routing happened |
+| F2 Gemini 400 after a switch | none | We assumed a model switch keeps a valid history. Pi drops another model's signatures, and Gemini rejects unsigned tool calls; we only learned this by switching into Gemini |
+| F3 GLM never answered | none | A provider outage, not routing. We had checked that the model existed, not that it answered a full-size request; the 3-bug fixture now checks that |
+| F4 Mistral dropped every call | none | Also a provider outage. Our scenarios assumed a slow or rate-limited provider, not one that fails for hours; the router's fallback handled it (claim 18) |
+| F5 Step-up and fallback ping-pong | none | An interaction of two of our own rules (retry fallback, then step-up on trouble). We had tested each rule alone; the switch limit bounded it |
+| F6 Step-up while exploring | none | A threshold set before we had seen how long agents read code at the start of a SWE task; found in tuning, fixed before held-out |
+| F7 Harbor ran 1 of 5 tasks | none | Harness behaviour (one `-p` kept); not the plugin |
+| F8 Setup timeout | none | Container install over a slow network; not the plugin |
+| F9 Estimate runs low | `meter-vs-bill`, in part | That scenario predicted the meter and the bill disagreeing; this is our *estimate* disagreeing with the bill, from counting new tokens as characters ÷ 4. We expected some error, not its direction |
+| F10 Out-of-memory kills | none | Too many containers for the Docker VM; not the plugin |
+| F11 Same task passed, then failed | none | Run-to-run variance of one model; we did not plan repeated runs, so we had no prior on it |
+| F12 OpenRouter 429s | `keys-share-one-limit` | The same mechanism: the 20-a-minute free limit. That scenario has no probability (below) |
+| F13 Task cannot be passed | none | A task whose tests call a live API; found by running the oracle, which we did only after the runs |
+| F14 Three calls aborted | none | Pi's own request timeout; Pi retried, no task ended early |
+
+### The scenario without a probability
+
+`keys-share-one-limit` was added to the interim world on 9 Dec, after PREDICTIONS.md was frozen, so it
+never got a probability; we left the file unchanged because it had to be committed before the held-out
+runs (KNOWN_GAPS 21). It happened (F12). The Brier score above therefore covers three scenarios.
+Written now, in hindsight and so not part of the score: we would have given it about 0.7, which would
+make the four-scenario Brier 0.10; with no information (0.5) it would be 0.14.

@@ -1,4 +1,4 @@
-# Routing policy, version 1.4.0
+# Routing policy, version 1.4.1
 
 The policy file is `policy/route-policy.yaml`. This page explains each rule in plain words. The
 decision engine only gives advice; these rules decide. Every rule below has code behind it
@@ -14,6 +14,11 @@ rule that fired.
 
 The strong model costs **6.7×** the cheap one per input token and **5.7×** per output token. Prices are
 OpenRouter's public list prices, checked 11 Dec 2026. We pay **$0**: NVIDIA's free API access for A, OpenRouter `:free` for B.
+
+**A model must accept a session another model started.** Gemini 4 rejects earlier tool calls it did
+not sign (a 400, `evidence/gemini-thought-signature/`). The plugin does not edit the history to get past
+that, so the policy refuses such a model: mark it `requires_own_tool_signatures: true` and the plugin will
+not load the policy (`checkPolicy` in `plugin/src/core.ts`, unit-tested). Neither model in this pool needs it.
 
 **Two providers.** A is called through NVIDIA's API (`integrate.api.nvidia.com`, key `NVIDIA_API_KEY`); B through
 OpenRouter (`openrouter.ai`, key `OPENROUTER_API_KEY`). Separate keys, quotas, rate limits and errors. OpenRouter
@@ -98,3 +103,10 @@ Every task starts on the **cheap** model at **medium** reasoning effort (`defaul
 Edit a number in `policy/route-policy.yaml` and bump `version`. Then replay the old traces against
 the new policy: `node scripts/replay.ts traces/*.jsonl` shows every decision that would change. A
 change is kept only if the held-out evidence says the new version is better.
+
+## Versions
+
+- **1.4.0** (12 Dec): the pool and every rule above; all held-out runs in RESULTS.md used it.
+- **1.4.1** (12 Dec, after the held-out runs): adds the signature check at load and removes the
+  optional request patch for Gemini. No decision changes: `node scripts/replay.ts traces/*.jsonl`
+  reports 0 of 337 changed.

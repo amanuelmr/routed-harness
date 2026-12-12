@@ -39,9 +39,9 @@ can go below a floor. Text in the task can only add a floor path, never remove o
 | Between LLM calls | every request in the session | Pi's own context, untouched: system prompt, tools, full history | the next call's input; a switch rebuilds the prefix at full price |
 | Sub-task (`delegate` tool) | when the agent hands off a self-contained job | a written spec only (goal, known facts, files, constraints, done-when; max 6,000 chars), in a fresh `pi -p --no-session` process | the spec plus the child's own calls; no cache to lose, so any model is free to pick |
 
-The plugin assembles context only for sub-tasks. It never rewrites a main-session request (no
-`context` or `context_with_system` hook); the one `before_provider_request` patch is for Gemini only
-and off by default (see below), so Pi's context management and prefix stay intact.
+The plugin assembles context only for sub-tasks. It never rewrites a main-session request: it
+registers no `context`, `context_with_system` or `before_provider_request` hook, so Pi's history and
+prefix reach the provider exactly as Pi built them.
 
 ## Switch-cost model
 
@@ -81,7 +81,8 @@ not in the prefix, so the policy tries effort first and prices it as staying.
   (`pi-ai`, `isSameProviderAndModel`), so after a step-up Step 5 sees Nemotron's actions, not its
   reasoning. The same holds between Nemotron's two routes (OpenRouter and NVIDIA).
 - **Signatures**: a switch into Gemini 4 failed with a 400 (missing thought signatures on earlier
-  tool calls). An optional, off-by-default patch fills them in (`evidence/gemini-thought-signature/`).
+  tool calls). Rather than edit the history, the policy refuses such a model as a switch target
+  (`checkPolicy`; `evidence/gemini-thought-signature/`).
 - **Formatting**: tool calls are re-serialised for the new API.
 
 Each switch record carries `what_switch_loses`.

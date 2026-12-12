@@ -56,11 +56,12 @@ mistake.
     hand. There were too few labelled runs to fit them. It is a second engine behind the same
     interface, not a learned model. Held-out runs used the `rules` engine.
 13. **No hosted decision model.** We had no TypeSafe/Jev key, so neither engine calls an LLM.
-14. **One optional place touches the request, off by default.** With `ROUTER_GEMINI_SIGNATURE_PATCH=1`, after a switch to Gemini the plugin adds a placeholder
-    `thoughtSignature` to earlier tool calls that lack one (`before_provider_request`). Without it,
-    Gemini 4 rejects the request (400). The placeholder is observed behaviour, not documented by
-    Google (`evidence/gemini-thought-signature/`). The final pool has no Gemini model and the switch is off,
-    so no held-out request was rewritten; without the patch, a pool that steps up into Gemini fails.
+14. **No Gemini mid-session.** Gemini 4 rejects tool calls in history that it did not sign (400). We
+    do not rewrite the request to get past this; `checkPolicy` refuses a pool that could switch into
+    such a model. So a Copperline pool that wants Gemini as a step-up target cannot have one; Gemini
+    can only run its own sessions or sub-tasks (`evidence/gemini-thought-signature/`). Until 12 Dec the
+    plugin had an optional, off-by-default request patch for this; it never ran in a held-out run
+    (no `request_patch` record in `traces/`) and was removed.
 15. **New-token estimate is rough.** Tokens added since the last call are estimated as characters ÷ 4.
     Over 334 held-out Best calls the estimate was 0.94 of the actual input cost at the median (p10
     0.51, p90 1.01), so a switch looks about 6% cheaper than it is.
