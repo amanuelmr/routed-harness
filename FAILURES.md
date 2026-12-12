@@ -37,3 +37,14 @@ small context window of the model we planned for, and the pool change removed it
 | F12 | Cheap calls rate-limited on OpenRouter | 12 of 261 B calls returned 429 | OpenRouter allows 20 requests a minute per `:free` model, separate from the 1,000 a day; with 2 tasks at once Pi's agent loop exceeds it | Pi retried (8 retries, 5 s base); in Best the retry moves to the NVIDIA route of the same model, so no Best call failed on a 429 |
 | F13 | One held-out task cannot be passed | The official fix scores 0 on `sigma67__ytmusicapi-909` (Harbor oracle) | Three graded tests call the live YouTube Music API, whose answer no longer parses | Reported as a fail for A, B and Best; `evidence/oracle-heldout/`, KNOWN_GAPS 22 |
 | F14 | Three Best calls aborted | "This operation was aborted" in 3 usage records | Pi aborted the request on its timeout; Pi's retry took it again | No task ended early because of it |
+
+### Part 2 matched to the interim scenarios
+
+| Failure | Scenario it matches | Note |
+|---|---|---|
+| F12 (OpenRouter 429s) | `keys-share-one-limit` ("Three keys, still rate limited") | The same mechanism: OpenRouter's 20 requests a minute per free model. The scenario has no probability in PREDICTIONS.md (KNOWN_GAPS 21), so it is not in the Brier score; it happened (12 of 261 B calls) |
+| F1 (Gemini 20 requests a day) | `keys-share-one-limit`, in part | A free-tier request cap, but per day and on another provider; it ended the pool, not a run |
+| F2, F5 | none | Switch side effects the scenarios did not cover |
+| F3, F4, F14 | none | Provider endpoint failures |
+| F6, F9 | none | Our own thresholds and estimator |
+| F7, F8, F10, F11, F13 | none | Harness, infrastructure and task problems, not the plugin |

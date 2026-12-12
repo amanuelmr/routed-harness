@@ -1,8 +1,7 @@
 # Design
 
-Pi 1.8.0 extension (`plugin/src`), Harbor 0.28.0 adapter (`harbor_ext/routed_pi.py`). Pool: Step 5
-(strong) through NVIDIA's API, and Nemotron 3.5 Super (cheap) through OpenRouter with NVIDIA as its second
-route; prices in `policy/route-policy.yaml`.
+Pi 1.8.0 extension (`plugin/src`), Harbor 0.28.0 adapter. Pool: Step 5 (strong) on NVIDIA; Nemotron
+3.5 Super (cheap) on OpenRouter, with NVIDIA as its second route.
 
 ## Where decisions are made
 
@@ -22,8 +21,8 @@ count, calm turns) on the session branch, so it survives compaction.
 
 ## Engines and their interface
 
-`Engine.suggest(features, current, policy) -> { tier, effort, confidence, why }`. Both engines use no
-LLM, and either can be chosen with `ROUTER_ENGINE` without touching the policy:
+`Engine.suggest(features, current, policy) -> { tier, effort, confidence, why }`. Neither engine
+calls an LLM; `ROUTER_ENGINE` swaps them with no policy change:
 
 - **rules**: the step-up thresholds from the policy, read as advice.
 - **score**: a logistic score over the same features (failed-command run, failing tests after an
@@ -31,9 +30,7 @@ LLM, and either can be chosen with `ROUTER_ENGINE` without touching the policy:
   trained (KNOWN_GAPS.md).
 
 The engine's answer is advice only. `decide()` applies the floors before and after it, so no answer
-can go below a floor. Text in the task can only add a floor path (`computeFeatures` scans user text
-and tool paths for floor paths); it cannot remove one. A hosted decision model such as Jev was not
-used: we had no TypeSafe key.
+can go below a floor. Text in the task can only add a floor path, never remove one.
 
 ## Two levels of routing
 
@@ -42,8 +39,9 @@ used: we had no TypeSafe key.
 | Between LLM calls | every request in the session | Pi's own context, untouched: system prompt, tools, full history | the next call's input; a switch rebuilds the prefix at full price |
 | Sub-task (`delegate` tool) | when the agent hands off a self-contained job | a written spec only (goal, known facts, files, constraints, done-when; max 6,000 chars), in a fresh `pi -p --no-session` process | the spec plus the child's own calls; no cache to lose, so any model is free to pick |
 
-The plugin assembles context only for sub-tasks. It does not use `context`, `context_with_system`
-or `before_provider_request` to rewrite requests, so Pi's context management and prefix stay intact.
+The plugin assembles context only for sub-tasks. It never rewrites a main-session request (no
+`context` or `context_with_system` hook); the one `before_provider_request` patch is for Gemini only
+and off by default (see below), so Pi's context management and prefix stay intact.
 
 ## Switch-cost model
 
@@ -56,30 +54,25 @@ tokens since then (chars/4), and prices per token from the policy:
   AND the route has shown cache reads (learned from reported usage; see below)
 - payback = (switch − stay) ÷ (per-call saving once both caches are warm, including expected output)
 
-Both estimates and the chosen one are logged before the call. After the call, the input-side cost from
-the provider's reported `input`, `cacheRead` and `cacheWrite` is logged next to it (`estimate_check`).
-
-The brief's example (60k prefix, read 0.05×, write 1.25×) gives stay 3,000 vs switch 15,000
-token-equivalents (unit test). A switch pays when the cache is already cold (compaction, idle gap,
-new sub-task) or over enough later calls on the cheaper model.
+Both estimates are logged before the call; after it, the input cost from the reported usage is
+logged next to them (`estimate_check`). **Against reported usage** over 334 held-out Best calls the
+estimate was a median 0.94 of actual (p10 0.51, p90 1.01): it runs low because new tokens are
+counted as chars/4 and output is not known in advance. The brief's example (60k prefix, read 0.05×,
+write 1.25×) gives stay 3,000 vs switch 15,000 token-equivalents (unit test).
 
 On our pool (per 1M tokens: Step 5 $1.00 in / $0.10 cache read / $2.70 out; Nemotron 3.5 Super $0.15 /
 $0.02 / $0.47; neither lists a write premium, so write = input), with a 30k warm prefix and ~600 output
-tokens a call: **step-up** (cheap → strong): stay $0.0006 + output, switch $0.030, so the switch call
-costs ~50× the input of staying and never pays back in money; it is bought only for quality, which is
-why it needs a trouble signal. **Step-down** (strong → cheap): stay $0.0030, switch $0.0045 (1.5×),
-and each later call saves ~$0.0037 (input and output), so it pays back after one call; the policy
-still waits for 3 calm turns and a payback within 5 calls.
+tokens a call: **step-up** costs $0.030 against $0.0006 to stay (~50×) and never pays back in money,
+so it needs a trouble signal. **Step-down** costs $0.0045 against $0.0030, and each later call saves
+~$0.0037, so it pays back after one call (the policy allows up to 5).
 
-**Cache behaviour is learned, not assumed.** Tiny prompts (~2k tokens) showed no cache reads; real
-tasks read 92–97% of the prompt from cache. After two warm calls over 1,024 tokens with no cache
-reads, a route's prefix is priced at full input (`cache_observed_on_route` in each record).
+**Cache behaviour is learned:** after two warm calls over 1,024 tokens with no cache reads, a
+route's prefix is priced at full input (`cache_observed_on_route`). Real tasks read 91–97% from cache.
 
 **Effort or switch?** Changing reasoning effort on the same model kept the cache in our runs: on
 the calls right after an effort change, NVIDIA's Nemotron read a median 89% of the prompt from cache
-(17 calls, none at 0) against 92% on calls with no change (`jobs/Best`, `traces/`). Pi sends effort as a
-request setting, not in the prompt prefix. So the policy tries effort first (`try_effort_first`), and
-prices an effort change as staying. A model switch always starts cold on the new model.
+(17 calls, none at 0) against 92% with no change (`traces/`). Pi sends effort as a request setting,
+not in the prefix, so the policy tries effort first and prices it as staying.
 
 ## What a switch loses
 
@@ -87,43 +80,35 @@ prices an effort change as staying. A model switch always starts cold on the new
 - The old model's **thinking blocks**: Pi replays reasoning only to the same provider and model
   (`pi-ai`, `isSameProviderAndModel`), so after a step-up Step 5 sees Nemotron's actions, not its
   reasoning. The same holds between Nemotron's two routes (OpenRouter and NVIDIA).
-- **Signatures**: a switch into Gemini 4 failed with a 400, because Gemini requires a thought signature
-  on earlier tool calls and Pi forwards them only from the same model. An optional patch, off by
-  default, fills them in (`evidence/gemini-thought-signature/`); the final pool has no Gemini.
-- **Provider formatting**: tool calls and reasoning are re-serialised for the new API.
+- **Signatures**: a switch into Gemini 4 failed with a 400 (missing thought signatures on earlier
+  tool calls). An optional, off-by-default patch fills them in (`evidence/gemini-thought-signature/`).
+- **Formatting**: tool calls are re-serialised for the new API.
 
-Each switch decision in the trace carries `what_switch_loses`.
+Each switch record carries `what_switch_loses`.
 
 ## Compaction
 
-Pi compacts at `contextWindow − reserveTokens`, and the summary call is a `direct` request, which the
-router sends to the cheap model. On `session_compact` the plugin marks the next call as **cold**:
-the new history shares no prefix with the cached one. So the estimate prices it at full input, and
-the policy treats it as a free moment to switch. The trace records a `compaction` event.
+Compaction is a **cache reset**: on `session_compact` the plugin marks the next call cold (the new
+history shares no prefix with the cached one), prices it at full input, and treats it as a free
+moment to switch; the summary call itself goes to the cheap model (`direct-call`). No held-out
+task compacted (262K windows), so this path is tested by unit test only.
 
 ## Does a model change apply at the next LLM call?
 
-Yes. `tests/switch/set-model-mid-run.ts` calls `pi.setModel()` at the end of the first turn. The next
-request, in the same run, was answered by the new model (`evidence/switch-next-call/`). The router
-itself does not rely on this: `route()` runs before every request, and the trace compares the route
-chosen with the model the provider reports.
+Yes. `tests/switch/set-model-mid-run.ts` calls `pi.setModel()` after the first turn, and the next
+request in the same run was answered by the new model (`evidence/switch-next-call/`). The router
+does not need it: `route()` runs before every request, and each usage record names the route used.
 
 ## Errors and keys
 
-On a failed call Pi retries (8 times, 5 s base backoff, `config/settings.json`, same for A, B and
-Best) and calls `route()` with reason `retry`. 429 rests that route for 60 s, 503 and 413 for 20 s, and
-the call moves to the tier's next route: for the cheap tier, OpenRouter → NVIDIA. When a tier has no
-route left (or a dropped connection, which rests nothing), the call goes to the other tier, never
-below a floor. Keys stay in `sandbox/keys.env` (git-ignored), reach the task container as
-environment variables, and appear in `config/models.json` only as `$VAR`.
+Pi retries a failed call (8 times, same for A, B and Best); on the retry `route()` rests the route
+(429: 60 s; 503, 413: 20 s) and takes the tier's next route (cheap: OpenRouter → NVIDIA), then the
+other tier, never below a floor. Keys stay in git-ignored `sandbox/keys.env`; `config/models.json`
+names them only as `$VAR`.
 
 ## Logs, replay and tests
 
-Every LLM call writes a `decision` record before the call (engine inputs and output, rule, router
-state, stay and switch estimates) and a `usage` record after it (reported tokens, latency, reference
-cost, estimate check). `scripts/results.py` joins them by `decision_id` with the task outcome into one
-record per decision in `traces/`.
-`scripts/replay.ts` re-runs `decide()` on the recorded inputs and state, under the current or
-another policy, and prints the decisions that change. Tests: 9 unit tests (`plugin/test`); a 3-bug
-fixture each model had to fix through Pi before joining the pool; the five held-out SWE-rebench
-tasks through Harbor in all three configurations.
+Each call writes a `decision` record before it and a `usage` record after it; `scripts/results.py`
+joins them by `decision_id`, with the task outcome, into `traces/`. `scripts/replay.ts` re-runs
+`decide()` on recorded inputs under any policy or engine. Tests: 9 unit tests, a 3-bug fixture each
+model had to fix through Pi, and the held-out tasks in all three configurations.
