@@ -10,7 +10,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import {
+import { checkPolicy,
   ENGINES, computeFeatures, decide, estimateSwitch, matchFloorPaths, nextState, refCost, troubled,
   type Decision, type Effort, type Features, type Policy, type RouterState, type Tier,
 } from "./core.ts";
@@ -31,6 +31,8 @@ function loadPolicy(): Policy {
   if (POLICY_PATH.endsWith(".json")) p = JSON.parse(raw);
   else { const req = (globalThis as any).require ?? eval("require"); p = req("yaml").parse(raw); }
   if (process.env.ROUTER_OFF === "1") p.enabled = false;
+  const errors = checkPolicy(p);
+  if (errors.length) throw new Error(`Policy ${p.version} refused: ${errors.join("; ")}`);
   return p;
 }
 
@@ -215,31 +217,8 @@ export default function routedHarness(pi: ExtensionAPI) {
     });
   }
 
-  // The one place we touch a request: Gemini 4 rejects tool calls in history that carry no thought
-  // signature (400), and Pi forwards signatures only from the same provider+model. After a switch to
-  // Gemini, fill the missing ones with the placeholder Gemini accepts. Nothing else is changed.
-  // Evidence: evidence/gemini-thought-signature/README.md
-  // Off by default: it rewrites the request outside a sub-task, which the plugin otherwise never does.
-  // Turn on with ROUTER_GEMINI_SIGNATURE_PATCH=1 only for a pool with Gemini as the target of a switch.
-  if (MODE === "route" && process.env.ROUTER_GEMINI_SIGNATURE_PATCH === "1") {
-    pi.on("before_provider_request", (event: any) => {
-      const p = event.payload;
-      if (!p || !Array.isArray(p.contents)) return undefined;
-      let patched = 0;
-      const contents = p.contents.map((c: any) => {
-        if (c?.role !== "model" || !Array.isArray(c.parts)) return c;
-        let changed = false;
-        const parts = c.parts.map((part: any) => {
-          if (part?.functionCall && !part.thoughtSignature) { patched++; changed = true; return { ...part, thoughtSignature: "skip_thought_signature_validator" }; }
-          return part;
-        });
-        return changed ? { ...c, parts } : c;
-      });
-      if (!patched) return undefined;
-      trace({ type: "request_patch", decision_id: pending?.id ?? null, patched_function_calls: patched, why: "Gemini requires a thought signature on earlier tool calls; these came from another model or provider id." });
-      return { ...p, contents };
-    });
-  }
+  // The plugin never rewrites a main-session request. A model that rejects history from another
+  // model (Gemini 4's thought signatures) is refused when the policy loads instead (checkPolicy).
 
   // Actual usage for every assistant message, matched to the decision that routed it.
   pi.on("message_end", async (event) => {

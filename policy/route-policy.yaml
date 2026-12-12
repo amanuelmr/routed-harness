@@ -1,6 +1,6 @@
 # Copperline routing policy. Plain rules; the decision engine only gives advice.
 # Change a number here, bump the version, and rerun the replay check (node scripts/replay.ts traces/*.jsonl).
-version: 1.4.0
+version: 1.4.1
 enabled: true                 # false = routing off, every call goes to pinned_model
 pinned_model: strong          # the model used when routing is off (configuration A's model)
 
@@ -15,6 +15,7 @@ models:
       - nvidia/stepfun-ai/step-5-preview
     price: {input: 1.00, output: 2.70, cache_read: 0.10, cache_write: 1.00}
     cache_lifetime_s: 300            # assumed; whether the route caches at all is learned from reported usage
+    requires_own_tool_signatures: false   # true (e.g. Gemini 4) makes the plugin refuse this policy: no mid-session switch into it
   cheap:
     name: Nemotron 3.5 Super
     provider_family: nvidia          # model by NVIDIA; first route is OpenRouter (:free), second is NVIDIA's API catalog
@@ -23,6 +24,7 @@ models:
       - nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b
     price: {input: 0.15, output: 0.47, cache_read: 0.02, cache_write: 0.15}
     cache_lifetime_s: 300
+    requires_own_tool_signatures: false   # true (e.g. Gemini 4) makes the plugin refuse this policy: no mid-session switch into it
 
 default_tier: cheap           # start every task on the cheap model
 default_effort: medium

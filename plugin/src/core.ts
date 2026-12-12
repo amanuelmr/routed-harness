@@ -6,7 +6,20 @@ export type Effort = "low" | "medium" | "high";
 export const EFFORTS: Effort[] = ["low", "medium", "high"];
 
 export interface Price { input: number; output: number; cache_read: number; cache_write: number } // USD per 1M tokens
-export interface ModelSpec { name: string; provider_family: string; routes: string[]; price: Price; cache_lifetime_s: number }
+export interface ModelSpec { name: string; provider_family: string; routes: string[]; price: Price; cache_lifetime_s: number; requires_own_tool_signatures?: boolean }
+
+/** Policy check run at load. A model whose API rejects earlier tool calls that it did not sign itself
+ *  (Gemini 4 thought signatures, evidence/gemini-thought-signature/) cannot receive a session that
+ *  another model started, and the plugin never rewrites a main-session request to hide that. Both
+ *  tiers can be switched into mid-session, so such a model is refused for either tier. */
+export function checkPolicy(p: Policy): string[] {
+  const errors: string[] = [];
+  for (const tier of ["cheap", "strong"] as Tier[]) {
+    if (p.models[tier]?.requires_own_tool_signatures)
+      errors.push(`${tier} model ${p.models[tier].name} requires its own tool-call signatures, so a mid-session switch into it fails; remove it from the pool (use it only in a separate session)`);
+  }
+  return errors;
+}
 
 export interface Policy {
   version: string;

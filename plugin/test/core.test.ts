@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import YAML from "yaml";
-import { computeFeatures, decide, estimateSwitch, rulesEngine, scoreEngine, nextState, troubled, type Policy, type RouterState, type Features } from "../src/core.ts";
+import { checkPolicy, computeFeatures, decide, estimateSwitch, rulesEngine, scoreEngine, nextState, troubled, type Policy, type RouterState, type Features } from "../src/core.ts";
 
 const policy = YAML.parse(fs.readFileSync(new URL("../../policy/route-policy.yaml", import.meta.url), "utf8")) as Policy;
 const s0: RouterState = { tier: "cheap", effort: "medium", switches: 0, lastSwitchTurn: 0, calmTurns: 0, off: false };
@@ -82,4 +82,11 @@ test("score engine and rules engine share one interface and both use no LLM", ()
 test("routing off pins configuration A's model", () => {
   const d = decide(policy, { ...s0, off: true }, base, rulesEngine.suggest(base, s0, policy), "user");
   assert.equal(d.tier, policy.pinned_model); assert.equal(d.rule, "routing-off");
+});
+
+test("a model that needs its own tool-call signatures is refused, so no request has to be rewritten", () => {
+  assert.deepEqual(checkPolicy(policy), []);
+  const gemini = structuredClone(policy);
+  gemini.models.strong = { ...gemini.models.strong, name: "Gemini 4", requires_own_tool_signatures: true };
+  assert.equal(checkPolicy(gemini).length, 1);
 });
