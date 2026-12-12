@@ -175,9 +175,25 @@ def main():
                 copy_run(trial, ROOT / "runs" / c / t)
                 if c.startswith("Best"):
                     (ROOT / "traces").mkdir(exist_ok=True)
+                    # One record per decision: the decision as logged before the call, joined with the
+                    # usage the provider reported for that call (matched by decision_id) and the task
+                    # outcome. plugin_loaded, compaction and control records are kept as they are.
+                    recs = list(read_jsonl(trial / "agent" / "route" / "decisions.jsonl"))
+                    usage = {}
+                    for r in recs:
+                        if r.get("type") == "usage" and r.get("decision_id"):
+                            usage.setdefault(r["decision_id"], []).append({k: r.get(k) for k in (
+                                "route", "tier", "usage", "latency_ms", "stop_reason", "error",
+                                "reference_cost_usd", "actual_cost_usd", "pi_reported_cost_usd", "estimate_check")})
+                    outcome = {"reward": s["reward"], "passed": s["passed"]}
                     with open(ROOT / "traces" / f"{t}.jsonl", "w") as out:
-                        for r in read_jsonl(trial / "agent" / "route" / "decisions.jsonl"):
-                            r["task_outcome"] = {"reward": s["reward"], "passed": s["passed"]}
+                        for r in recs:
+                            if r.get("type") == "usage":
+                                continue
+                            if r.get("type") == "decision":
+                                u = usage.get(r.get("decision_id"), [])
+                                r["reported_usage"] = u[0] if len(u) == 1 else (u or None)
+                            r["task_outcome"] = outcome
                             out.write(json.dumps(r) + "\n")
         rows[c] = stats
 
@@ -218,6 +234,30 @@ def main():
             s = per_task.get((c, t))
             cells.append("not run" if s is None else f"{'PASS' if s['passed'] else 'fail'} · {s['calls']} calls · ${s['cost_total']:.4f}" + (f" · {s['exception']}" if s["exception"] else ""))
         lines.append(f"| {t} | " + " | ".join(cells) + " |")
+    # Plain comparison with A, as the rubric asks: where Best did worse.
+    lines += ["", "## Where Best did worse than A", ""]
+    worse = []
+    for t in ids:
+        sa, sb = per_task.get(("A", t)), per_task.get(("Best", t))
+        if not sa or not sb:
+            continue
+        if sa["passed"] and not sb["passed"]:
+            worse.append(f"- **{t}: A passed, Best failed.**")
+        if sb["cost_total"] > sa["cost_total"]:
+            worse.append(f"- {t}: Best cost more than A (${sb['cost_total']:.4f} vs ${sa['cost_total']:.4f} reference).")
+        if sb["wall_s"] and sa["wall_s"] and sb["wall_s"] > sa["wall_s"]:
+            worse.append(f"- {t}: Best took longer than A ({sb['wall_s']/60:.1f} vs {sa['wall_s']/60:.1f} min wall-clock).")
+    lines += worse or ["- On no task did Best fail where A passed, cost more, or take longer."]
+    # What we paid, and what Best's tokens would have cost on A's model.
+    sp = pol["models"]["strong"]["price"]
+    pinned = sum((st["tokens"]["input"] * sp["input"] + st["tokens"]["cacheRead"] * sp["cache_read"] +
+                  st["tokens"]["cacheWrite"] * sp["cache_write"] + st["tokens"]["output"] * sp["output"]) / 1e6
+                 for (c, t), st in per_task.items() if c == "Best" and st)
+    lines += ["", "## Cost at the prices we paid", "",
+              "Every configuration cost **$0.00** in money: A ran on NVIDIA's free API, B on OpenRouter `:free`, Best on both. "
+              "The cost columns above are reference costs: the provider-reported tokens at the list prices in the policy. "
+              f"Best's own tokens priced at A's rates come to **${pinned:.4f}** (an estimate: it assumes A would have used the same tokens; "
+              "the measured A runs are the row above)."]
     if SKIPPED:
         lines += ["", "## Trials not counted", "",
                   "These trials ended before the model could work (infrastructure), or were duplicates we stopped. "

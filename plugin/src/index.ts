@@ -219,7 +219,9 @@ export default function routedHarness(pi: ExtensionAPI) {
   // signature (400), and Pi forwards signatures only from the same provider+model. After a switch to
   // Gemini, fill the missing ones with the placeholder Gemini accepts. Nothing else is changed.
   // Evidence: evidence/gemini-thought-signature/README.md
-  if (MODE === "route") {
+  // Off by default: it rewrites the request outside a sub-task, which the plugin otherwise never does.
+  // Turn on with ROUTER_GEMINI_SIGNATURE_PATCH=1 only for a pool with Gemini as the target of a switch.
+  if (MODE === "route" && process.env.ROUTER_GEMINI_SIGNATURE_PATCH === "1") {
     pi.on("before_provider_request", (event: any) => {
       const p = event.payload;
       if (!p || !Array.isArray(p.contents)) return undefined;

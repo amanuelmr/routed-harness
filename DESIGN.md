@@ -17,9 +17,8 @@ Pi agent loop ──► before every LLM request Pi calls route() of the virtual
                                                                      logged against the decision id
 ```
 
-`route()` returns a physical model and thinking level. Pi stores our state (tier, effort, switch count,
-calm turns) on the session branch, so it survives compaction. Every decision and every reported usage
-is one JSONL line in `/logs/agent/route/decisions.jsonl`, copied to `traces/` with the task outcome.
+`route()` returns a physical model and thinking level. Pi stores our state (tier, effort, switch
+count, calm turns) on the session branch, so it survives compaction.
 
 ## Engines and their interface
 
@@ -60,31 +59,38 @@ tokens since then (chars/4), and prices per token from the policy:
 Both estimates and the chosen one are logged before the call. After the call, the input-side cost from
 the provider's reported `input`, `cacheRead` and `cacheWrite` is logged next to it (`estimate_check`).
 
-When a switch pays (brief's example, 60k prefix, cache read 0.05× and write 1.25× of input):
-staying costs 3,000 token-equivalents, switching to a model at one fifth of the price costs 15,000,
-5× dearer (unit test `switch cost`). It pays only (a) when the cache is already cold: after a
-compaction, an idle gap past the cache lifetime, or a new sub-task; or (b) over enough later calls
-on the cheaper model. On our pool, output dominates: strong output costs 6.25× cheap output.
+The brief's example (60k prefix, read 0.05×, write 1.25×) gives stay 3,000 vs switch 15,000
+token-equivalents (unit test). A switch pays when the cache is already cold (compaction, idle gap,
+new sub-task) or over enough later calls on the cheaper model.
 
-**Observed, and corrected:** in tiny smoke prompts (about 2k tokens) neither NVIDIA nor OpenRouter `:free`
-reported cache reads. On a real task NVIDIA's Nemotron route read **92%** of prompt tokens from cache
-(tuning run `tune-b2-a2a472`, 51 calls). So we do not hard-code cache behaviour: after two warm calls
-over 1,024 tokens with no cache reads, the router prices that route's prefix at full input price; until
-then it trusts the policy. The trace records `cache_observed_on_route` for each call.
+On our pool (per 1M tokens: Step 5 $1.00 in / $0.10 cache read / $2.70 out; Nemotron 3.5 Super $0.15 /
+$0.02 / $0.47; neither lists a write premium, so write = input), with a 30k warm prefix and ~600 output
+tokens a call: **step-up** (cheap → strong): stay $0.0006 + output, switch $0.030, so the switch call
+costs ~50× the input of staying and never pays back in money; it is bought only for quality, which is
+why it needs a trouble signal. **Step-down** (strong → cheap): stay $0.0030, switch $0.0045 (1.5×),
+and each later call saves ~$0.0037 (input and output), so it pays back after one call; the policy
+still waits for 3 calm turns and a payback within 5 calls.
+
+**Cache behaviour is learned, not assumed.** Tiny prompts (~2k tokens) showed no cache reads; real
+tasks read 92–97% of the prompt from cache. After two warm calls over 1,024 tokens with no cache
+reads, a route's prefix is priced at full input (`cache_observed_on_route` in each record).
+
+**Effort or switch?** Changing reasoning effort on the same model kept the cache in our runs: on
+the calls right after an effort change, NVIDIA's Nemotron read a median 89% of the prompt from cache
+(17 calls, none at 0) against 92% on calls with no change (`jobs/Best`, `traces/`). Pi sends effort as a
+request setting, not in the prompt prefix. So the policy tries effort first (`try_effort_first`), and
+prices an effort change as staying. A model switch always starts cold on the new model.
 
 ## What a switch loses
 
 - The old model's **prompt cache**: the prefix is paid again at full price.
-- The old model's **thinking blocks**: Pi drops reasoning from a different model when replaying
-  history (`pi-ai`, `isSameProviderAndModel`). Both models reason, but Pi does not replay one model's reasoning to another, so after a
-  step-up the strong model sees Nemotron's actions but not its reasoning.
-- **Signatures across providers**: when we tried Gemini 4 as the strong model, a switch into Gemini
-  failed with a 400, because Gemini requires a thought signature on earlier tool calls and Pi only
-  forwards signatures from the same model. The plugin fills them in for Gemini payloads
-  (`evidence/gemini-thought-signature/`). The current pool uses OpenAI-style APIs only (NVIDIA, OpenRouter),
-  where the patch never fires.
-- **Provider formatting**: tool calls and reasoning are re-serialised for the new API
-  (google-generative-ai vs openai-completions).
+- The old model's **thinking blocks**: Pi replays reasoning only to the same provider and model
+  (`pi-ai`, `isSameProviderAndModel`), so after a step-up Step 5 sees Nemotron's actions, not its
+  reasoning. The same holds between Nemotron's two routes (OpenRouter and NVIDIA).
+- **Signatures**: a switch into Gemini 4 failed with a 400, because Gemini requires a thought signature
+  on earlier tool calls and Pi forwards them only from the same model. An optional patch, off by
+  default, fills them in (`evidence/gemini-thought-signature/`); the final pool has no Gemini.
+- **Provider formatting**: tool calls and reasoning are re-serialised for the new API.
 
 Each switch decision in the trace carries `what_switch_loses`.
 
@@ -104,19 +110,19 @@ chosen with the model the provider reports.
 
 ## Errors and keys
 
-429 → Pi backs off and retries; on the retry `route()` rests that route for 60 s and takes the next
-route (second key or provider). 503 → the same, rested for 20 s. 413 → the next provider. Only when every
-route of a tier fails does it change tier, never below a floor. Keys come from the host environment
-into the task container. `config/models.json` references them as `$VAR`. No key file is committed.
-Dropped connections (NVIDIA's "other side closed") count as `other`: the route is not rested, but a
-tier with one route has nothing else to try, so the retry goes to the other model. Pi itself retries
-8 times with a 5 s base backoff in every configuration (`config/settings.json`).
+On a failed call Pi retries (8 times, 5 s base backoff, `config/settings.json`, same for A, B and
+Best) and calls `route()` with reason `retry`. 429 rests that route for 60 s, 503 and 413 for 20 s, and
+the call moves to the tier's next route: for the cheap tier, OpenRouter → NVIDIA. When a tier has no
+route left (or a dropped connection, which rests nothing), the call goes to the other tier, never
+below a floor. Keys stay in `sandbox/keys.env` (git-ignored), reach the task container as
+environment variables, and appear in `config/models.json` only as `$VAR`.
 
 ## Logs, replay and tests
 
-Every LLM call writes two JSONL records to `decisions.jsonl`: a `decision` before the call (engine
-inputs and output, the rule that fired, router state, the switch estimate) and a `usage` after it
-(provider-reported input, cache read and write, output, latency, reference cost, estimate check).
+Every LLM call writes a `decision` record before the call (engine inputs and output, rule, router
+state, stay and switch estimates) and a `usage` record after it (reported tokens, latency, reference
+cost, estimate check). `scripts/results.py` joins them by `decision_id` with the task outcome into one
+record per decision in `traces/`.
 `scripts/replay.ts` re-runs `decide()` on the recorded inputs and state, under the current or
 another policy, and prints the decisions that change. Tests: 9 unit tests (`plugin/test`); a 3-bug
 fixture each model had to fix through Pi before joining the pool; the five held-out SWE-rebench

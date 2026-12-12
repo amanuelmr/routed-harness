@@ -23,7 +23,7 @@ Google's thinking guide (aistudio.google.com/docs/thinking, #signatures) says si
 compatibility". It does not cover function calls that another model produced. The placeholder is not in
 the docs we could read; it is observed behaviour.
 
-What the plugin does about it: `plugin/src/index.ts`, `before_provider_request`. For a Gemini payload
+What the plugin can do about it: `plugin/src/index.ts`, `before_provider_request`, only when `ROUTER_GEMINI_SIGNATURE_PATCH=1` (off by default, because it rewrites a request outside a sub-task). For a Gemini payload
 only, every `functionCall` part in a `model` turn without a `thoughtSignature` gets the placeholder. The
 text, arguments and order are untouched; the patch is the same bytes on every later request, so it does
 not break the prefix cache. Each patched request is logged as a `request_patch` trace record.

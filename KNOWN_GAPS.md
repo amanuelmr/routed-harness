@@ -56,11 +56,11 @@ mistake.
     hand. There were too few labelled runs to fit them. It is a second engine behind the same
     interface, not a learned model. Held-out runs used the `rules` engine.
 13. **No hosted decision model.** We had no TypeSafe/Jev key, so neither engine calls an LLM.
-14. **One place touches the request.** After a switch to Gemini, the plugin adds a placeholder
+14. **One optional place touches the request, off by default.** With `ROUTER_GEMINI_SIGNATURE_PATCH=1`, after a switch to Gemini the plugin adds a placeholder
     `thoughtSignature` to earlier tool calls that lack one (`before_provider_request`). Without it,
     Gemini 4 rejects the request (400). The placeholder is observed behaviour, not documented by
-    Google (`evidence/gemini-thought-signature/`). The final pool has no Gemini model, so it never fired
-    in held-out runs.
+    Google (`evidence/gemini-thought-signature/`). The final pool has no Gemini model and the switch is off,
+    so no held-out request was rewritten; without the patch, a pool that steps up into Gemini fails.
 15. **New-token estimate is rough.** Tokens added since the last call are estimated as characters ÷ 4.
     Over 240 held-out Best calls the estimate was 0.90 of the actual input cost at the median (p10
     0.59, p90 1.10), so a switch looks about 10% cheaper than it is.
