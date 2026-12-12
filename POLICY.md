@@ -56,25 +56,26 @@ Every task starts on the **cheap** model at **medium** reasoning effort (`defaul
    - the same file edited 3 or more times within 8 turns
    - 8 turns with no successful edit and no passing test (exploring code at the start is normal)
 
-   The first response is to **raise reasoning effort on the same model** (`step-up-effort`), because
-   that keeps the prompt cache. If trouble continues at high effort, the router **switches to the
-   strong model** (`step-up`). A step-up for trouble is allowed even when the cache is warm, because
-   a failed task costs more than one cache rebuild.
-4. **Cost ceiling.** Once a task's reference cost passes **$1.00**, a step-up only raises effort and
-   does not switch to the strong model (`cost-ceiling`). Floors still apply.
-5. **Switch limit.** At most **6** switches per task. After that, a step-up only raises effort
-   (`max-switches`).
-6. **Step down when things are calm.** After **3 calm turns** on the strong model, the router moves
+   On a trouble signal the router checks, in this order:
+   1. **Switch limit.** If the task has already switched **6** times, it only raises effort
+      (`max-switches`).
+   2. **Effort first.** If effort has not been raised yet, it **raises reasoning effort on the same
+      model** (`step-up-effort`), because that keeps the prompt cache.
+   3. **Cost ceiling.** If the task's reference cost has passed **$1.00**, it raises effort and does
+      not switch to the strong model (`cost-ceiling`). Floors still apply.
+   4. Otherwise it **switches to the strong model** (`step-up`). This is allowed even when the cache
+      is warm, because a failed task costs more than one cache rebuild.
+4. **Step down when things are calm.** After **3 calm turns** on the strong model, the router moves
    back to the cheap model (`step-down`), but only if the move pays:
    - Right after a compaction, or after an idle gap longer than the cache lifetime, the cache is cold
      and switching costs nothing extra. This is a free moment.
    - Otherwise, the cheaper model has to pay back the cache rebuild within **5 calls**. If not, the
      router stays (`no-switch-warm-cache`).
-7. **No flip-flopping.** Do not step down within **2 turns** of the last switch (`no-switch-recent`),
+5. **No flip-flopping.** Do not step down within **2 turns** of the last switch (`no-switch-recent`),
    and not before 3 calm turns (`no-switch-calm`).
-8. **Effort back down.** On the same model, effort returns to medium after 3 calm turns
+6. **Effort back down.** On the same model, effort returns to medium after 3 calm turns
    (`effort-down`).
-9. **Otherwise stay** (`stay`).
+7. **Otherwise stay** (`stay`).
 
 ## Other rules
 

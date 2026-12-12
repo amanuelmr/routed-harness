@@ -34,7 +34,7 @@ floors:
     min_tier: strong
     why: Sensitive code is always written by the strong model.
 
-cost_ceiling_per_task_usd: 1.00     # reference cost; above it, only floors and step-ups for failures may use strong
+cost_ceiling_per_task_usd: 1.00     # reference cost; above it a trouble signal only raises effort, no switch to strong (floors still apply)
 latency_target_ms: 60000            # a route slower than this on one call is rested for 2 minutes; the next route of the same model is used
 max_switches_per_task: 6
 
