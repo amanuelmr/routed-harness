@@ -90,3 +90,11 @@ test("a model that needs its own tool-call signatures is refused, so no request 
   gemini.models.strong = { ...gemini.models.strong, name: "Gemini 4", requires_own_tool_signatures: true };
   assert.equal(checkPolicy(gemini).length, 1);
 });
+
+test("the floor is applied last: even when every step-down condition holds, a floor keeps the strong model", () => {
+  const onStrong: RouterState = { ...s0, tier: "strong", calmTurns: 10, lastSwitchTurn: 0 };
+  const f: Features = { ...base, turns: 20, sensitivePaths: ["payments/"], lastCallAgeS: 10_000 }; // cold cache: a free moment
+  const d = decide(policy, onStrong, f, { tier: "cheap", effort: "low", confidence: 1, why: "engine says cheap" }, "continuation");
+  assert.equal(d.tier, "strong");
+  assert.equal(d.rule, "floor");
+});

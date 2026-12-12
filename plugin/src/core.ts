@@ -232,8 +232,15 @@ export function decide(policy: Policy, state: RouterState, f: Features, advice: 
   const cur = state.tier;
   const floorPaths = f.sensitivePaths;
   const floorTier: Tier = floorPaths.length ? policy.floors.find((fl) => fl.paths.some((p) => floorPaths.includes(p)))?.min_tier ?? "cheap" : "cheap";
-  const mk = (tier: Tier, effort: Effort, rule: string, explanation: string, est: Estimate | null = null): Decision =>
-    ({ tier, effort, rule, explanation, switched: tier !== cur, estimate: est, floor: floorPaths });
+  // Every return goes through mk, and mk clamps to the floor last: whatever the engine advised and
+  // whichever rule fired, the decision can never name a tier below the floor.
+  const mk = (tier: Tier, effort: Effort, rule: string, explanation: string, est: Estimate | null = null): Decision => {
+    if (rank(tier) < rank(floorTier)) {
+      explanation = `${explanation} Raised to the ${floorTier} model by the floor (${floorPaths.join(", ")}).`;
+      tier = floorTier; rule = "floor";
+    }
+    return { tier, effort, rule, explanation, switched: tier !== cur, estimate: est, floor: floorPaths };
+  };
 
   if (state.off || !policy.enabled) return mk(policy.pinned_model, policy.default_effort, "routing-off", "Routing is off; using the pinned model.");
 
