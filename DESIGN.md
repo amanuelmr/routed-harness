@@ -66,6 +66,13 @@ tokens a call: **step-up** costs $0.030 against $0.0006 to stay (~50×) and neve
 so it needs a trouble signal. **Step-down** costs $0.0045 against $0.0030, and each later call saves
 ~$0.0037, so it pays back after one call (the policy allows up to 5).
 
+**When a step-up pays, measured.** It pays in tasks, not tokens. On `copier-org__copier-2646` Best
+had gone 9 turns without progress; at turn 9 (`traces/copier-org__copier-2646.jsonl`, line 11) staying
+was estimated at $0.0003 and switching at $0.0121, reported $0.0114. B, which stayed on the cheap
+model, spent $0.092 over 81 calls on that task and failed; Best paid about one cent once and passed.
+A failed task wastes all it spent, so after a trouble signal the switch is the cheaper path to a pass;
+without one, staying wins.
+
 **Cache behaviour is learned:** after two warm calls over 1,024 tokens with no cache reads, a
 route's prefix is priced at full input (`cache_observed_on_route`). Real tasks read 91–97% from cache.
 
