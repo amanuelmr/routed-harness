@@ -62,8 +62,8 @@ mistake.
     Google (`evidence/gemini-thought-signature/`). The final pool has no Gemini model and the switch is off,
     so no held-out request was rewritten; without the patch, a pool that steps up into Gemini fails.
 15. **New-token estimate is rough.** Tokens added since the last call are estimated as characters ÷ 4.
-    Over 240 held-out Best calls the estimate was 0.90 of the actual input cost at the median (p10
-    0.59, p90 1.10), so a switch looks about 10% cheaper than it is.
+    Over 334 held-out Best calls the estimate was 0.94 of the actual input cost at the median (p10
+    0.51, p90 1.01), so a switch looks about 6% cheaper than it is.
 16. **Cache lifetime is assumed.** 300 s for both models. The router learns only whether a route
     caches at all, not how long the cache lives.
 17. **Signals are text heuristics.** "Failing tests" is detected from pytest-style output and exit
