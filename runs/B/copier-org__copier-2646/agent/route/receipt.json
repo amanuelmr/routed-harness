@@ -1,23 +1,23 @@
 {
-  "task_id": "copier-org__copier-2646__e6jNquG",
+  "task_id": "copier-org__copier-2646__tVe3m4Y",
   "mode": "observe",
   "engine": "rules",
-  "policy_version": "1.2.0",
+  "policy_version": "1.4.0",
   "actual_spend_usd": 0,
-  "reference_cost_usd": 0.05461418999999999,
-  "estimated_cost_if_pinned_to_A_usd": 0.22301789999999996,
+  "reference_cost_usd": 0.09195549999999997,
+  "estimated_cost_if_pinned_to_A_usd": 0.5219767,
   "pinned_estimate_is_estimate": true,
-  "cache_hit_rate": 0.9025680308571691,
-  "calls": 53,
+  "cache_hit_rate": 0.918770611334473,
+  "calls": 81,
   "switches": 0,
   "model_mix": {
-    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
-      "calls": 53,
-      "input": 140421,
-      "cacheRead": 1300800,
+    "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+      "calls": 81,
+      "input": 208159,
+      "cacheRead": 2354448,
       "cacheWrite": 0,
-      "output": 16032,
-      "reference_usd": 0.05461418999999999
+      "output": 29027,
+      "reference_usd": 0.09195549999999997
     }
   }
 }

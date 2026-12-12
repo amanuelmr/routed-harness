@@ -1,23 +1,23 @@
 {
-  "task_id": "nesquena__hermes-webui-330_inter__ZQAHkBa",
+  "task_id": "nesquena__hermes-webui-330_inter__P2qvSm9",
   "mode": "observe",
   "engine": "rules",
-  "policy_version": "1.2.0",
+  "policy_version": "1.4.0",
   "actual_spend_usd": 0,
-  "reference_cost_usd": 0.13180190000000003,
-  "estimated_cost_if_pinned_to_A_usd": 0.52269952,
+  "reference_cost_usd": 0.12066560999999998,
+  "estimated_cost_if_pinned_to_A_usd": 0.6702725,
   "pinned_estimate_is_estimate": true,
-  "cache_hit_rate": 0.9512936959251352,
-  "calls": 50,
+  "cache_hit_rate": 0.9434054925617034,
+  "calls": 76,
   "switches": 0,
   "model_mix": {
-    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
-      "calls": 50,
-      "input": 190035,
-      "cacheRead": 3711616,
+    "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+      "calls": 76,
+      "input": 208352,
+      "cacheRead": 3473136,
       "cacheWrite": 0,
-      "output": 61839,
-      "reference_usd": 0.13180190000000003
+      "output": 42447,
+      "reference_usd": 0.12066560999999998
     }
   }
 }

@@ -1,31 +1,31 @@
 {
-  "task_id": "sigma67__ytmusicapi-909_interfac__zUUVj6q",
+  "task_id": "sigma67__ytmusicapi-909_interfac__UE6rrZH",
   "mode": "route",
   "engine": "rules",
-  "policy_version": "1.3.0",
+  "policy_version": "1.4.0",
   "actual_spend_usd": 0,
-  "reference_cost_usd": 0.08408974999999999,
-  "estimated_cost_if_pinned_to_A_usd": 0.21408729999999998,
+  "reference_cost_usd": 0.13090169000000001,
+  "estimated_cost_if_pinned_to_A_usd": 0.2334594,
   "pinned_estimate_is_estimate": true,
-  "cache_hit_rate": 0.8745430674524727,
-  "calls": 33,
+  "cache_hit_rate": 0.8651461346666185,
+  "calls": 35,
   "switches": 2,
   "model_mix": {
-    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
-      "calls": 24,
-      "input": 79921,
-      "cacheRead": 563680,
+    "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+      "calls": 14,
+      "input": 83799,
+      "cacheRead": 225472,
       "cacheWrite": 0,
-      "output": 7610,
-      "reference_usd": 0.026838449999999996
+      "output": 5960,
+      "reference_usd": 0.01988049
     },
     "nvidia/stepfun-ai/step-5-preview": {
-      "calls": 9,
-      "input": 28154,
-      "cacheRead": 189696,
+      "calls": 21,
+      "input": 39354,
+      "cacheRead": 564608,
       "cacheWrite": 0,
-      "output": 3751,
-      "reference_usd": 0.05725129999999999
+      "output": 5632,
+      "reference_usd": 0.11102120000000001
     }
   }
 }

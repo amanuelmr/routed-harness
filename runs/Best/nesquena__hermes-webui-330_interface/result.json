@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "3a4a76fb-72ff-41b8-98c7-6e09b6440ba8",
+    "id": "85cc7523-dbde-4316-9d8f-5ff2fbdc9085",
     "task_name": "swe-rebench/nesquena__hermes-webui-330_interface",
-    "trial_name": "nesquena__hermes-webui-330_inter__mjejpaQ",
-    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/Best/heldout-best/nesquena__hermes-webui-330_inter__mjejpaQ",
+    "trial_name": "nesquena__hermes-webui-330_inter__YJFuFhg",
+    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/Best/heldout-best/nesquena__hermes-webui-330_inter__YJFuFhg",
     "task_id": {
         "path": "datasets/swe-rebench-leaderboard/nesquena__hermes-webui-330_interface"
     },
@@ -21,7 +21,7 @@
             "download_dir": null,
             "source": "swe-rebench-leaderboard"
         },
-        "trial_name": "nesquena__hermes-webui-330_inter__mjejpaQ",
+        "trial_name": "nesquena__hermes-webui-330_inter__YJFuFhg",
         "trials_dir": "jobs/Best/heldout-best",
         "install_only": false,
         "timeout_multiplier": 1.0,
@@ -83,7 +83,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "4bdb6be6-d4ca-4d57-b8e7-73bf2634823f",
+        "job_id": "9f87ecb7-42ab-4519-989c-d81d422f0974",
         "source_trial": null
     },
     "agent_info": {
@@ -95,16 +95,16 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 2812111,
-        "n_cache_tokens": 2615440,
-        "n_output_tokens": 58390,
-        "cost_usd": 0.234246,
+        "n_input_tokens": 4285284,
+        "n_cache_tokens": 4080880,
+        "n_output_tokens": 36739,
+        "cost_usd": 0.5491461000000001,
         "model_usage": {
             "router/auto": {
-                "n_input_tokens": 2812111,
-                "n_cache_tokens": 2615440,
-                "n_output_tokens": 58390,
-                "cost_usd": 0.23424599999999998
+                "n_input_tokens": 4285284,
+                "n_cache_tokens": 4080880,
+                "n_output_tokens": 36739,
+                "cost_usd": null
             }
         },
         "rollout_details": null,
@@ -117,23 +117,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T19:20:57.990041Z",
-    "finished_at": "2026-12-11T19:39:06.210582Z",
+    "started_at": "2026-12-12T04:57:56.130490Z",
+    "finished_at": "2026-12-12T05:19:45.111738Z",
     "environment_setup": {
-        "started_at": "2026-12-11T19:20:58.209852Z",
-        "finished_at": "2026-12-11T19:21:03.939026Z"
+        "started_at": "2026-12-12T04:57:56.743326Z",
+        "finished_at": "2026-12-12T04:58:01.116620Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T19:21:03.939082Z",
-        "finished_at": "2026-12-11T19:25:14.953893Z"
+        "started_at": "2026-12-12T04:58:01.116659Z",
+        "finished_at": "2026-12-12T05:01:16.032665Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T19:25:14.964173Z",
-        "finished_at": "2026-12-11T19:38:52.059407Z"
+        "started_at": "2026-12-12T05:01:16.033241Z",
+        "finished_at": "2026-12-12T05:19:29.535135Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T19:38:52.372193Z",
-        "finished_at": "2026-12-11T19:38:54.457211Z"
+        "started_at": "2026-12-12T05:19:30.157993Z",
+        "finished_at": "2026-12-12T05:19:33.822258Z"
     },
     "step_results": null,
     "reward_valid": true

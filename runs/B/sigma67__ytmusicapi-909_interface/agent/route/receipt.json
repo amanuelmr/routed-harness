@@ -1,23 +1,23 @@
 {
-  "task_id": "sigma67__ytmusicapi-909_interfac__vhsjoRw",
+  "task_id": "sigma67__ytmusicapi-909_interfac__4aHfnT7",
   "mode": "observe",
   "engine": "rules",
-  "policy_version": "1.2.0",
+  "policy_version": "1.4.0",
   "actual_spend_usd": 0,
-  "reference_cost_usd": 0.03888936999999999,
-  "estimated_cost_if_pinned_to_A_usd": 0.1597071,
+  "reference_cost_usd": 0.10452196999999996,
+  "estimated_cost_if_pinned_to_A_usd": 0.5904959,
   "pinned_estimate_is_estimate": true,
-  "cache_hit_rate": 0.9042092860792226,
-  "calls": 31,
+  "cache_hit_rate": 0.9250179262527317,
+  "calls": 60,
   "switches": 0,
   "model_mix": {
-    "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
-      "calls": 31,
-      "input": 91870,
-      "cacheRead": 867200,
+    "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+      "calls": 60,
+      "input": 218970,
+      "cacheRead": 2701328,
       "cacheWrite": 0,
-      "output": 16521,
-      "reference_usd": 0.03888936999999999
+      "output": 37553,
+      "reference_usd": 0.10452196999999996
     }
   }
 }

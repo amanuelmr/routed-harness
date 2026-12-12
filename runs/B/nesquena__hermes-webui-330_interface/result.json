@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "2bb5c36e-7cdb-47ff-b21c-b0a9f29d2ab6",
+    "id": "56e11912-3fe5-4263-a327-7a3d32f3addf",
     "task_name": "swe-rebench/nesquena__hermes-webui-330_interface",
-    "trial_name": "nesquena__hermes-webui-330_inter__ZQAHkBa",
-    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/B/heldout-b/nesquena__hermes-webui-330_inter__ZQAHkBa",
+    "trial_name": "nesquena__hermes-webui-330_inter__P2qvSm9",
+    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/B/heldout-b/nesquena__hermes-webui-330_inter__P2qvSm9",
     "task_id": {
         "path": "datasets/swe-rebench-leaderboard/nesquena__hermes-webui-330_interface"
     },
@@ -21,18 +21,18 @@
             "download_dir": null,
             "source": "swe-rebench-leaderboard"
         },
-        "trial_name": "nesquena__hermes-webui-330_inter__ZQAHkBa",
+        "trial_name": "nesquena__hermes-webui-330_inter__P2qvSm9",
         "trials_dir": "jobs/B/heldout-b",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": 2.5,
         "verifier_timeout_multiplier": null,
-        "agent_setup_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
         "environment_build_timeout_multiplier": null,
         "agent": {
             "name": null,
             "import_path": "harbor_ext.routed_pi:RoutedPi",
-            "model_name": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "model_name": "openrouter/nvidia/nemotron-3.5-super-vl:free",
             "base_url": null,
             "model_api_key_name": null,
             "model_api_format": null,
@@ -82,28 +82,28 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "1b81f5cc-bd2c-4b84-ba32-09dec3f869b3",
+        "job_id": "a6ece2ab-38fc-4fe9-8441-3974a27b08af",
         "source_trial": null
     },
     "agent_info": {
         "name": "pi",
         "version": "1.8.0",
         "model_info": {
-            "name": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "provider": null
+            "name": "nvidia/nemotron-3.5-super-vl:free",
+            "provider": "openrouter"
         }
     },
     "agent_result": {
-        "n_input_tokens": 3901651,
-        "n_cache_tokens": 3711616,
-        "n_output_tokens": 61839,
-        "cost_usd": 0.1318019,
+        "n_input_tokens": 3681488,
+        "n_cache_tokens": 3473136,
+        "n_output_tokens": 42447,
+        "cost_usd": null,
         "model_usage": {
-            "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b": {
-                "n_input_tokens": 3901651,
-                "n_cache_tokens": 3711616,
-                "n_output_tokens": 61839,
-                "cost_usd": 0.13180190000000003
+            "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+                "n_input_tokens": 3681488,
+                "n_cache_tokens": 3473136,
+                "n_output_tokens": 42447,
+                "cost_usd": null
             }
         },
         "rollout_details": null,
@@ -116,23 +116,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T17:49:36.679503Z",
-    "finished_at": "2026-12-11T18:05:35.305758Z",
+    "started_at": "2026-12-12T04:25:36.354028Z",
+    "finished_at": "2026-12-12T04:38:12.919513Z",
     "environment_setup": {
-        "started_at": "2026-12-11T17:49:36.849028Z",
-        "finished_at": "2026-12-11T17:52:48.978158Z"
+        "started_at": "2026-12-12T04:25:37.029710Z",
+        "finished_at": "2026-12-12T04:25:42.952907Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T17:52:48.979566Z",
-        "finished_at": "2026-12-11T17:55:12.691401Z"
+        "started_at": "2026-12-12T04:25:42.952989Z",
+        "finished_at": "2026-12-12T04:28:57.292169Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T17:55:12.692458Z",
-        "finished_at": "2026-12-11T18:05:21.343646Z"
+        "started_at": "2026-12-12T04:28:57.292475Z",
+        "finished_at": "2026-12-12T04:37:56.134378Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T18:05:21.740598Z",
-        "finished_at": "2026-12-11T18:05:24.145481Z"
+        "started_at": "2026-12-12T04:37:57.167490Z",
+        "finished_at": "2026-12-12T04:38:00.764185Z"
     },
     "step_results": null,
     "reward_valid": true

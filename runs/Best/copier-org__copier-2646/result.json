@@ -1,9 +1,9 @@
 {
     "schema_version": 1,
-    "id": "397c1019-bcc4-4701-9da0-1f64f1230e0d",
+    "id": "274d7207-3008-43e5-b180-9b03a8df4c2f",
     "task_name": "swe-rebench/copier-org__copier-2646",
-    "trial_name": "copier-org__copier-2646__Xv7b5KW",
-    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/Best/heldout-best-rerun/copier-org__copier-2646__Xv7b5KW",
+    "trial_name": "copier-org__copier-2646__367WGfP",
+    "trial_uri": "file:///Users/amanuel/Projects/trp2-w1/jobs/Best/heldout-best/copier-org__copier-2646__367WGfP",
     "task_id": {
         "path": "datasets/swe-rebench-leaderboard/copier-org__copier-2646"
     },
@@ -21,8 +21,8 @@
             "download_dir": null,
             "source": "swe-rebench-leaderboard"
         },
-        "trial_name": "copier-org__copier-2646__Xv7b5KW",
-        "trials_dir": "jobs/Best/heldout-best-rerun",
+        "trial_name": "copier-org__copier-2646__367WGfP",
+        "trials_dir": "jobs/Best/heldout-best",
         "install_only": false,
         "timeout_multiplier": 1.0,
         "agent_timeout_multiplier": 2.5,
@@ -83,7 +83,7 @@
         "artifacts": [],
         "extra_instruction_paths": [],
         "extra_instructions": [],
-        "job_id": "8bb69cf7-e920-4ed4-945b-0764615b0fe4",
+        "job_id": "9f87ecb7-42ab-4519-989c-d81d422f0974",
         "source_trial": null
     },
     "agent_info": {
@@ -95,16 +95,16 @@
         }
     },
     "agent_result": {
-        "n_input_tokens": 3508197,
-        "n_cache_tokens": 3270752,
-        "n_output_tokens": 18334,
-        "cost_usd": 0.37077532,
+        "n_input_tokens": 3602253,
+        "n_cache_tokens": 3158848,
+        "n_output_tokens": 37108,
+        "cost_usd": 0.45622393,
         "model_usage": {
             "router/auto": {
-                "n_input_tokens": 3508197,
-                "n_cache_tokens": 3270752,
-                "n_output_tokens": 18334,
-                "cost_usd": 0.37077532
+                "n_input_tokens": 3602253,
+                "n_cache_tokens": 3158848,
+                "n_output_tokens": 37108,
+                "cost_usd": null
             }
         },
         "rollout_details": null,
@@ -117,23 +117,23 @@
     },
     "verifier_environment_mode": "shared",
     "exception_info": null,
-    "started_at": "2026-12-11T21:19:59.332822Z",
-    "finished_at": "2026-12-11T21:46:27.898859Z",
+    "started_at": "2026-12-12T04:57:55.928395Z",
+    "finished_at": "2026-12-12T05:47:31.404516Z",
     "environment_setup": {
-        "started_at": "2026-12-11T21:19:59.460270Z",
-        "finished_at": "2026-12-11T21:20:03.859729Z"
+        "started_at": "2026-12-12T04:57:56.132849Z",
+        "finished_at": "2026-12-12T04:58:01.109761Z"
     },
     "agent_setup": {
-        "started_at": "2026-12-11T21:20:03.859791Z",
-        "finished_at": "2026-12-11T21:24:03.023675Z"
+        "started_at": "2026-12-12T04:58:01.109862Z",
+        "finished_at": "2026-12-12T05:03:53.103768Z"
     },
     "agent_execution": {
-        "started_at": "2026-12-11T21:24:03.024135Z",
-        "finished_at": "2026-12-11T21:45:50.213152Z"
+        "started_at": "2026-12-12T05:03:53.104255Z",
+        "finished_at": "2026-12-12T05:46:40.933853Z"
     },
     "verifier": {
-        "started_at": "2026-12-11T21:45:50.587181Z",
-        "finished_at": "2026-12-11T21:46:16.799770Z"
+        "started_at": "2026-12-12T05:46:41.548124Z",
+        "finished_at": "2026-12-12T05:47:19.892375Z"
     },
     "step_results": null,
     "reward_valid": true
