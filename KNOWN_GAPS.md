@@ -82,3 +82,7 @@ mistake.
 
 21. **PREDICTIONS.md has no probability for the fourth interim scenario** ("Three keys, still rate
     limited"). It was added on 9 Dec after the predictions were frozen.
+22. **One held-out task cannot be passed here.** The reference fix for `sigma67__ytmusicapi-909` scores
+    0: three of its graded tests call the live YouTube Music API without a login and get a response
+    the parser rejects (`evidence/oracle-heldout/`). Its row counts as a fail for A, B and Best alike,
+    so the pass counts are out of 4 passable tasks, not 5.

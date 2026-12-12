@@ -24,6 +24,7 @@ means the code and a unit test show it, but no held-out run exercised it.
 | 17 | A and B differ by at least 3× in price on input and on output | Step 5 $1.00 / $2.70 vs Nemotron 3.5 Super $0.15 / $0.47 per 1M: 6.7× and 5.7× | by record | Medium: Step 5 is priced at `stepfun/step-5`; NVIDIA serves `step-5-preview` (KNOWN_GAPS 10) |
 | 17a | A and B are called through two different providers | `config/models.json` and `policy/route-policy.yaml`: A on `nvidia/…`, B on `openrouter/…`; every `usage` record in `traces/` names its route | tested | High that the APIs differ; see KNOWN_GAPS 8 for the shared upstream |
 | 18 | Routing kept runs alive when one endpoint failed | With Mistral Large 4 as the strong model, every pinned trial ended on dropped connections and no Best trial did (`evidence/mistral-dropped-connections/`) | tested (superseded runs) | Medium: one three-hour outage, superseded runs |
+| 19 | The held-out task `sigma67__ytmusicapi-909` cannot be passed in this environment: its reference fix scores 0, because three graded tests depend on the live YouTube Music API | `evidence/oracle-heldout/` (Harbor oracle run, `report.json`) | tested (oracle, once) | High that it failed today; Medium that it always will (the live API may change back) |
 
 ## What we do not claim
 
