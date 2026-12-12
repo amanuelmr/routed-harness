@@ -22,10 +22,11 @@ means the code and a unit test show it, but no held-out run exercised it.
 | 15 | Keys never enter the repo | `.gitignore` (`sandbox/keys.env`); history scanned for every key value before each push | tested |
 | 16 | $0 actual spend; reference costs use list prices checked 11 Dec 2026 | POLICY.md price table; RESULTS.md header | by record |
 | 17 | A and B differ by at least 3× in price on input and on output | Step 5 $1.00 / $2.70 vs Nemotron 3.5 Super $0.15 / $0.47 per 1M: 6.7× and 5.7× | by record |
+| 17a | A and B are called through two different providers | `config/models.json` and `policy/route-policy.yaml`: A on `nvidia/…`, B on `openrouter/…`; every `usage` record in `traces/` names its route | tested |
 | 18 | Routing kept runs alive when one endpoint failed | With Mistral Large 4 as the strong model, every pinned trial ended on dropped connections and no Best trial did (`evidence/mistral-dropped-connections/`) | tested (superseded runs) |
 
 ## What we do not claim
 
 - That Best is better than A or B at passing tasks. Five tasks, one run each: a one-task difference is noise.
 - That the score engine is learned. Its weights are hand-set (KNOWN_GAPS 12).
-- That A and B come from two providers. They come from two model makers through one host (KNOWN_GAPS 8).
+- That the two providers are fully independent. A goes through NVIDIA and B through OpenRouter, but OpenRouter runs B's free model on NVIDIA's servers (KNOWN_GAPS 8).

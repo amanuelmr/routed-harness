@@ -1,7 +1,8 @@
 # Design
 
 Pi 1.8.0 extension (`plugin/src`), Harbor 0.28.0 adapter (`harbor_ext/routed_pi.py`). Pool: Step 5
-(strong) and Nemotron 3.5 Super (cheap), both through NVIDIA's API catalog; prices in `policy/route-policy.yaml`.
+(strong) through NVIDIA's API, and Nemotron 3.5 Super (cheap) through OpenRouter with NVIDIA as its second
+route; prices in `policy/route-policy.yaml`.
 
 ## Where decisions are made
 
@@ -12,7 +13,7 @@ Pi agent loop ──► before every LLM request Pi calls route() of the virtual
                    │  decide(policy, state, ...)     the policy decides; floors first and last  (core.ts)
                    │  estimateSwitch(...)            stay vs switch cost, logged before the call
                    ▼
-             provider route (NVIDIA API catalog; other routes possible) ──► message_end: reported usage
+             provider route (OpenRouter or NVIDIA) ──► message_end: reported usage
                                                                      logged against the decision id
 ```
 
@@ -80,7 +81,7 @@ then it trusts the policy. The trace records `cache_observed_on_route` for each 
 - **Signatures across providers**: when we tried Gemini 4 as the strong model, a switch into Gemini
   failed with a 400, because Gemini requires a thought signature on earlier tool calls and Pi only
   forwards signatures from the same model. The plugin fills them in for Gemini payloads
-  (`evidence/gemini-thought-signature/`). The current pool is all on NVIDIA's OpenAI-style API,
+  (`evidence/gemini-thought-signature/`). The current pool uses OpenAI-style APIs only (NVIDIA, OpenRouter),
   where the patch never fires.
 - **Provider formatting**: tool calls and reasoning are re-serialised for the new API
   (google-generative-ai vs openai-completions).

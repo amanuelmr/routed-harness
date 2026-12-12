@@ -36,8 +36,9 @@ LLM) and one JSONL trace line per call.
 ## Risks
 
 - **Small sample.** Five tasks, one run each. Decision on a wider default needs about 30 tasks.
-- **One host.** Both models came through NVIDIA's free catalog. In production, put the two tiers on
-  different providers so an outage at one does not take both.
+- **Shared upstream.** The two tiers use two providers (NVIDIA and OpenRouter), but OpenRouter's free copy
+  of our cheap model runs on NVIDIA's servers. In production, put the two tiers on models served by
+  different hosts so an outage at one does not take both.
 - **Hand-set thresholds.** The step-up rules were tuned on very few runs; the trace and replay
   tooling (`scripts/replay.ts`) let us retune them on real sessions without guessing.
 

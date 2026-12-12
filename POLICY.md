@@ -1,4 +1,4 @@
-# Routing policy, version 1.3.0
+# Routing policy, version 1.4.0
 
 The policy file is `policy/route-policy.yaml`. This page explains each rule in plain words. The
 decision engine only gives advice; these rules decide. Every rule below has code behind it
@@ -10,10 +10,22 @@ rule that fired.
 | Tier | Model | Made by / served by | List price per 1M tokens (input / output / cache read) | Used as |
 |---|---|---|---|---|
 | strong | Step 5 | StepFun / NVIDIA API catalog (`step-5-preview`) | $1.00 / $2.70 / $0.10 | configuration A, and hard moments in Best |
-| cheap | Nemotron 3.5 Super | NVIDIA / NVIDIA API catalog | $0.15 / $0.47 / $0.02 | configuration B, and the default in Best |
+| cheap | Nemotron 3.5 Super | NVIDIA / **OpenRouter** (`:free`), with NVIDIA's API catalog as second route | $0.15 / $0.47 / $0.02 | configuration B, and the default in Best |
 
 The strong model costs **6.7×** the cheap one per input token and **5.7×** per output token. Prices are
-OpenRouter's public list prices, checked 11 Dec 2026. We pay **$0** on NVIDIA's free API access.
+OpenRouter's public list prices, checked 11 Dec 2026. We pay **$0**: NVIDIA's free API access for A, OpenRouter `:free` for B.
+
+**Two providers.** A is called through NVIDIA's API (`integrate.api.nvidia.com`, key `NVIDIA_API_KEY`); B through
+OpenRouter (`openrouter.ai`, key `OPENROUTER_API_KEY`). Separate keys, quotas, rate limits and errors. OpenRouter
+forwards this free model to NVIDIA's own servers (its endpoint list shows one host, `Nvidia`), so a deep NVIDIA outage
+could reach both; we found no free non-NVIDIA host that worked from our region (KNOWN_GAPS 8).
+
+**Checked before use (12 Dec 2026), as the tutors ask:**
+
+| Route | Full first request | Tool call finished | Usage reported | Limits read |
+|---|---|---|---|---|
+| A: NVIDIA, `stepfun-ai/step-5-preview` | 33,428 tokens, HTTP 200 in 5 s | yes, 3-bug fixture fixed in 22 s | yes | NVIDIA free API: no daily cap shown; we saw dropped connections on another model, none on Step 5 |
+| B: OpenRouter, `nvidia/nemotron-3.5-super-vl:free` | 41,748 tokens, HTTP 200 in 13 s, cost $0 | yes, 3-bug fixture fixed in 11 s, 4 tool calls | yes | 1,000 requests/day (account has bought $10 of credit, unspent), 20 requests/min per free model |
 Every cost we report is a **reference cost**: what the same tokens would cost at these list prices.
 
 Why not Gemini: we started with Gemini 4 Hydrogen as the strong model. Its free tier allows **20

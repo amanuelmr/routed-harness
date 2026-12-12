@@ -28,12 +28,18 @@ mistake.
 
 ## Model pool
 
-8. **One API host.** A and B are made by different companies (StepFun and NVIDIA), but both are
-   served through NVIDIA's API catalog, with one key. The brief and the tutors ask for two
-   providers. We tried other hosts first: Gemini 4 Hydrogen on Google AI Studio's free tier allows 20
-   requests a day (one SWE task needs 30–80), and Mistral's own API returned 402 "You need a
-   subscription" on our key. A shared host means a shared rate limit and correlated outages, which
-   routing across hosts would avoid.
+8. **Two providers, one shared upstream.** A is called through NVIDIA's API and B through OpenRouter,
+   with separate keys, quotas and rate limits. But OpenRouter serves the free Nemotron 3.5 Super from
+   one host, NVIDIA (its endpoint list, 12 Dec), so a deep NVIDIA outage could reach both tiers. We
+   looked for a free B on a different host: Gemma 4 31B `:free` (Google) returned 429 on every call,
+   Muse Ember 1.1 `:free` answered "This model is not available in your region" from Meta and 429
+   from Google, Gemini direct allows 20 requests a day, and Mistral's API needs a paid plan. Until
+   12 Dec 04:25 UTC, B also ran on NVIDIA; those runs are superseded.
+8a. **Money on the OpenRouter account.** To raise OpenRouter's free-model limit from 50 to 1,000
+   requests a day, $10 of credit was bought on 12 Dec. Every call in this project used a `:free`
+   model, so none of it was spent (checked with `GET /api/v1/credits` after the runs). A separate
+   $0.19 was spent on a paid model during the interim (9 Dec, `evidence/2026-12-09-openrouter-cost-provenance.md`),
+   before the final week.
 9. **The pool changed twice, chosen by test.** GLM-5.3 Flash was the first cheap model; NVIDIA's
    endpoint dropped every connection and timed out on a 34K-token request, so Nemotron 3.5 Super
    replaced it. Mistral Large 4 was the strong model until NVIDIA's endpoint failed almost every call
