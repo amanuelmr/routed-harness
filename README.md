@@ -31,6 +31,8 @@ Pi's settings. Then select the router with `pi --model router/auto`. To try it w
 `pi -e ./plugin/src/index.ts --model router/auto`. Put `config/models.json` in Pi's agent directory
 (`~/.pi/agent/models.json`) so the NVIDIA routes exist (OpenRouter is built into Pi). Run Pi in a container
 (`sandbox/pi.sh`): Pi has no permission prompts.
+Tested 12 Dec 2026 in a clean `node:22-slim` container: after the command, `pi --list-models` shows
+`router/auto` and the plugin logs `plugin_loaded` with policy 1.4.0.
 
 ## Run a configuration through Harbor on a list of task ids (one command)
 
