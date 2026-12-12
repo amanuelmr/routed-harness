@@ -41,6 +41,9 @@ model has one route.
 
 ## The rules, in the order they are checked
 
+Every task starts on the **cheap** model at **medium** reasoning effort (`default_tier`,
+`default_effort`). The **pinned** model, used when routing is off, is the strong one (`pinned_model`).
+
 1. **Routing off.** If `enabled: false`, `ROUTER_OFF=1` is set, or someone typed `/route off`, every
    call goes to the pinned model (configuration A's model). Rule name: `routing-off`.
 2. **Floors.** Work on sensitive code (`payments/`, `auth/`, `billing/`, `security/`) always uses the
@@ -77,7 +80,12 @@ model has one route.
 
 - **Latency target, 60 s.** If a route takes longer than 60 seconds on one call, the router rests it
   for 2 minutes and uses the next route of the same model (`plugin/src/index.ts`, `latency_rule` in
-  the trace).
+  the trace). It applies only to a model with more than one route; today that is the cheap model.
+- **Provider errors.** When a call fails, Pi retries it. On the retry, a 429 (rate limit) rests that
+  route for 60 seconds and a 503 (provider busy) or 413 (request too large) for 20 seconds, and the
+  call goes to the same model's next route: for the cheap model, OpenRouter, then NVIDIA
+  (`retry-<error>-next-route`). If the model has no other route, the call goes to the other model
+  (`retry-<error>-other-provider`), except that it never moves below a floor.
 - **Sub-tasks** (the `delegate` tool) start on the **cheap** model in a fresh context with a written
   spec. They go to the **strong** model when the spec names a floor path or the sub-task is
   `implement` (`plugin/src/index.ts`, `delegate`).
